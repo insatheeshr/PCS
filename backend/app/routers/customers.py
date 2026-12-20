@@ -11,6 +11,7 @@ from ..config import settings
 from ..deps import (CAN_REVEAL_PASSWORD, accessible_service_ids, admin_only, audit, current_user,
                     get_db, require_roles, require_service_access, secret_box, writers)
 from ..models import Customer, User
+from ..timeutil import to_ist_date, today_ist
 from ..schemas import (CustomerCreate, CustomerList, CustomerOut, CustomerUpdate, InstallComplete,
                        LocationOverride, LocationReading)
 
@@ -26,7 +27,7 @@ def to_out(c: Customer, reveal_password: Optional[str] = None) -> CustomerOut:
     return CustomerOut(
         id=c.id, service_id=c.service_id, install_date=c.install_date, name=c.name,
         nickname=c.nickname, isp_user_id=c.isp_user_id, has_password=bool(c.password_enc),
-        password=reveal_password, plan=c.plan, pon_id=c.pon_id, mobile=c.mobile, email=c.email,
+        password=reveal_password, plan=c.plan, plan_type=c.plan_type, pon_id=c.pon_id, mobile=c.mobile, email=c.email,
         address=c.address, mac=c.mac, device_owned_by=c.device_owned_by, status=c.status,
         status_changed_on=c.status_changed_on, installation_status=c.installation_status,
         latitude=c.latitude, longitude=c.longitude,
@@ -165,7 +166,7 @@ def update_customer(customer_id: int, body: CustomerUpdate, db: Session = Depend
     password = data.pop("password", None)
     custom = data.pop("custom_fields", None)
     if "status" in data and data["status"] != customer.status:
-        customer.status_changed_on = date.today()
+        customer.status_changed_on = today_ist()
     for key, value in data.items():
         setattr(customer, key, value)
     if password:
@@ -201,7 +202,7 @@ def complete_installation(customer_id: int, body: InstallComplete, db: Session =
         raise HTTPException(409, "This installation is already marked as done")
     when = _check_reading(body.location)
     customer.installation_status = True
-    customer.install_date = when.date()
+    customer.install_date = to_ist_date(when)
     customer.installed_by_id = user.id
     if body.pon_id:
         customer.pon_id = body.pon_id

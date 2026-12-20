@@ -9,7 +9,7 @@ from ..schemas import CardFields, ServiceCreate, ServiceOut, ServiceUpdate
 router = APIRouter(prefix="/api/services", tags=["services"])
 
 # The password is deliberately not allowed on cards.
-CARD_FIELD_OPTIONS = ["name", "nickname", "isp_user_id", "mobile", "plan", "pon_id", "email",
+CARD_FIELD_OPTIONS = ["name", "nickname", "isp_user_id", "mobile", "plan", "plan_type", "pon_id", "email",
                       "address", "mac", "device_owned_by", "status", "install_date",
                       "installation_status"]
 

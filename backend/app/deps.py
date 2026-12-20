@@ -16,7 +16,7 @@ bearer = HTTPBearer(auto_error=False)
 
 # Who may do what. Decisions marked "confirm" are listed in the README.
 CAN_WRITE = {"admin", "manager", "staff"}
-CAN_REVEAL_PASSWORD = {"admin", "manager"}  # confirm: staff do not see customer passwords
+CAN_REVEAL_PASSWORD = {"admin", "manager", "staff"}  # owner decision: staff may view; every view is logged
 SEES_ALL_SERVICES = {"admin", "manager"}
 FULL_DASHBOARD = {"admin", "manager"}
 

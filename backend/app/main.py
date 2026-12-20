@@ -3,7 +3,7 @@ from __future__ import annotations
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from .config import settings
 from .core import security
@@ -24,6 +24,12 @@ def _check_settings() -> None:
         raise RuntimeError("; ".join(problems))
 
 
+def _migrate() -> None:
+    """Tiny migrations for columns added after the first release (create_all adds tables, not columns)."""
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE customers ADD COLUMN IF NOT EXISTS plan_type VARCHAR(10)"))
+
+
 def _seed() -> None:
     with SessionLocal() as db:
         if db.scalar(select(User.id).limit(1)) is None:
@@ -41,6 +47,7 @@ def _seed() -> None:
 async def lifespan(app: FastAPI):
     _check_settings()
     Base.metadata.create_all(engine)
+    _migrate()
     _seed()
     yield
 

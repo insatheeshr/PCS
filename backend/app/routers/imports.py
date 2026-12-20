@@ -103,7 +103,7 @@ async def commit_import(service_id: int = Query(...), swap_ambiguous_dates: bool
 
 EXPORT_COLUMNS = [
     ("Inst_date", "install_date"), ("cust_name", "name"), ("nick_name", "nickname"),
-    ("user_id", "isp_user_id"), ("password", "_password"), ("plan", "plan"), ("pon_id", "pon_id"),
+    ("user_id", "isp_user_id"), ("password", "_password"), ("plan", "plan"), ("plan_type", "plan_type"), ("pon_id", "pon_id"),
     ("mob_numb", "mobile"), ("email", "email"), ("address", "address"), ("mac", "mac"),
     ("device_owned_by", "device_owned_by"), ("status", "status"),
     ("installation_status", "_installed"), ("geo_location", "_geo"),

@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..deps import FULL_DASHBOARD, accessible_service_ids, current_user, get_db, require_service_access
 from ..models import Customer, Service, User
+from ..timeutil import today_ist
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -31,7 +32,7 @@ def dashboard(service_id: Optional[int] = None, db: Session = Depends(get_db),
             stmt = stmt.where(Service.id.in_(allowed))
         scope = list(db.scalars(stmt))
     in_scope = Customer.service_id.in_(scope)
-    today = date.today()
+    today = today_ist()
     week_start = today - timedelta(days=today.weekday())  # Monday
     month_start = _month_start(today)
     last_month_start = _month_start(today, 1)

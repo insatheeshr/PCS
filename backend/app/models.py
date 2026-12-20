@@ -65,6 +65,7 @@ class Customer(Base):
     isp_user_id: Mapped[str] = mapped_column(String(120))
     password_enc: Mapped[Optional[str]] = mapped_column(Text)
     plan: Mapped[Optional[int]] = mapped_column(Integer)
+    plan_type: Mapped[Optional[str]] = mapped_column(String(10))  # monthly | yearly | NULL
     pon_id: Mapped[Optional[str]] = mapped_column(String(40))
     mobile: Mapped[Optional[str]] = mapped_column(String(30), index=True)
     email: Mapped[Optional[str]] = mapped_column(String(200))
