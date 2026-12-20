@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../api.dart';
 import '../models.dart';
 import '../session.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
 
 /// Add a customer (existing == null) or edit one.
 class CustomerFormScreen extends StatefulWidget {
@@ -119,97 +121,107 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     final ownerItems = <String?>[null, ..._owners, if (_owner != null && !_owners.contains(_owner)) _owner];
 
     return Scaffold(
-      appBar: AppBar(title: Text(_editing ? 'Edit customer' : 'Add customer')),
+      appBar: pcsAppBar(_editing ? 'Edit customer' : 'Add customer'),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             if (!_editing)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: DropdownButtonFormField<int>(
-                  value: _serviceId,
-                  decoration: const InputDecoration(labelText: 'Service *'),
+              _section('Service', [
+                DropdownButtonFormField<int>(
+                  initialValue: _serviceId,
+                  decoration: const InputDecoration(labelText: 'Service *', prefixIcon: Icon(Icons.wifi)),
                   items: [for (final s in services) DropdownMenuItem(value: s.id, child: Text(s.name))],
                   onChanged: (v) => setState(() => _serviceId = v),
                   validator: (v) => v == null ? 'Choose the service' : null,
                 ),
-              ),
-            _field(_name, 'Name *', validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the name' : null),
-            _field(_nick, 'Nickname'),
-            _field(_uid, 'User ID *',
-                validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the user ID' : null),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: TextFormField(
-                controller: _password,
-                obscureText: _hidePassword,
-                autocorrect: false,
-                decoration: InputDecoration(
-                  labelText: _editing ? 'Password (leave empty to keep the old one)' : 'Password',
-                  suffixIcon: IconButton(
-                    icon: Icon(_hidePassword ? Icons.visibility : Icons.visibility_off),
-                    onPressed: () => setState(() => _hidePassword = !_hidePassword),
+              ]),
+            _section('Customer', [
+              _field(_name, 'Name *', icon: Icons.person_outline,
+                  capitalize: TextCapitalization.words,
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the name' : null),
+              _field(_nick, 'Nickname', icon: Icons.tag),
+              _field(_mobile, 'Mobile', icon: Icons.phone_outlined, keyboard: TextInputType.phone),
+              _field(_email, 'Email', icon: Icons.mail_outline, keyboard: TextInputType.emailAddress,
+                  validator: (v) {
+                final t = (v ?? '').trim();
+                if (t.isEmpty) return null;
+                return _emailRe.hasMatch(t) ? null : 'This email does not look right';
+              }),
+              _field(_address, 'Address', icon: Icons.location_on_outlined, lines: 3),
+            ]),
+            _section('Connection', [
+              _field(_uid, 'User ID *', icon: Icons.badge_outlined,
+                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the user ID' : null),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: TextFormField(
+                  controller: _password,
+                  obscureText: _hidePassword,
+                  autocorrect: false,
+                  decoration: InputDecoration(
+                    labelText: _editing ? 'Password (leave empty to keep the old one)' : 'Password',
+                    prefixIcon: const Icon(Icons.key_outlined),
+                    suffixIcon: IconButton(
+                      icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                      onPressed: () => setState(() => _hidePassword = !_hidePassword),
+                    ),
                   ),
                 ),
               ),
-            ),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Expanded(
-                child: _field(_plan, 'Plan (number)', keyboard: TextInputType.number, validator: (v) {
-                  final t = (v ?? '').trim();
-                  if (t.isEmpty) return null;
-                  if (!RegExp(r'^\d{1,6}$').hasMatch(t)) return 'Up to 6 digits';
-                  return null;
-                }),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: DropdownButtonFormField<String?>(
-                    value: _planType,
-                    decoration: const InputDecoration(labelText: 'Plan type'),
-                    items: const [
-                      DropdownMenuItem<String?>(value: null, child: Text('Not set')),
-                      DropdownMenuItem<String?>(value: 'monthly', child: Text('Monthly')),
-                      DropdownMenuItem<String?>(value: 'yearly', child: Text('Yearly')),
-                    ],
-                    onChanged: (v) => setState(() => _planType = v),
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                  child: _field(_plan, 'Plan', icon: Icons.speed_outlined, keyboard: TextInputType.number,
+                      validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return null;
+                    if (!RegExp(r'^\d{1,6}$').hasMatch(t)) return 'Up to 6 digits';
+                    return null;
+                  }),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 14),
+                    child: DropdownButtonFormField<String?>(
+                      initialValue: _planType,
+                      isExpanded: true,
+                      decoration: const InputDecoration(labelText: 'Plan type'),
+                      items: const [
+                        DropdownMenuItem<String?>(value: null, child: Text('Not set')),
+                        DropdownMenuItem<String?>(value: 'monthly', child: Text('Monthly')),
+                        DropdownMenuItem<String?>(value: 'yearly', child: Text('Yearly')),
+                      ],
+                      onChanged: (v) => setState(() => _planType = v),
+                    ),
                   ),
+                ),
+              ]),
+              _field(_pon, 'PON ID (like 2-10 or 2-10/3-15)', icon: Icons.router_outlined, validator: (v) {
+                final t = (v ?? '').replaceAll(' ', '');
+                if (t.isEmpty) return null;
+                return _ponRe.hasMatch(t) ? null : 'Use the format 2-10 or 2-10/3-15';
+              }),
+              _field(_mac, 'MAC address', icon: Icons.memory_outlined),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _owner,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                      labelText: 'Modem owned by', prefixIcon: Icon(Icons.devices_other_outlined)),
+                  items: [
+                    for (final o in ownerItems) DropdownMenuItem<String?>(value: o, child: Text(o ?? 'Not set')),
+                  ],
+                  onChanged: (v) => setState(() => _owner = v),
                 ),
               ),
             ]),
-            _field(_pon, 'PON ID (like 2-10 or 2-10/3-15)', validator: (v) {
-              final t = (v ?? '').replaceAll(' ', '');
-              if (t.isEmpty) return null;
-              return _ponRe.hasMatch(t) ? null : 'Use the format 2-10 or 2-10/3-15';
-            }),
-            _field(_mobile, 'Mobile', keyboard: TextInputType.phone),
-            _field(_email, 'Email', keyboard: TextInputType.emailAddress, validator: (v) {
-              final t = (v ?? '').trim();
-              if (t.isEmpty) return null;
-              return _emailRe.hasMatch(t) ? null : 'This email does not look right';
-            }),
-            _field(_address, 'Address', lines: 3),
-            _field(_mac, 'MAC address'),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DropdownButtonFormField<String?>(
-                value: _owner,
-                decoration: const InputDecoration(labelText: 'Modem owned by'),
-                items: [
-                  for (final o in ownerItems) DropdownMenuItem<String?>(value: o, child: Text(o ?? 'Not set')),
-                ],
-                onChanged: (v) => setState(() => _owner = v),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: DropdownButtonFormField<String>(
-                value: _status,
-                decoration: const InputDecoration(labelText: 'Status *'),
+            _section('Status', [
+              DropdownButtonFormField<String>(
+                initialValue: _status,
+                decoration: const InputDecoration(labelText: 'Status *', prefixIcon: Icon(Icons.toggle_on_outlined)),
                 items: const [
                   DropdownMenuItem(value: 'Active', child: Text('Active')),
                   DropdownMenuItem(value: 'DeActive', child: Text('DeActive')),
@@ -217,22 +229,31 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 onChanged: (v) => setState(() => _status = v),
                 validator: (v) => v == null ? 'Choose Active or DeActive' : null,
               ),
-            ),
+            ]),
             if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_error!, style: TextStyle(color: Colors.red.shade700)),
+              Container(
+                margin: const EdgeInsets.only(top: 4, bottom: 8),
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
+                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Icon(Icons.error_outline, size: 20, color: Colors.red.shade700),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(_error!, style: TextStyle(color: Colors.red.shade700))),
+                ]),
               ),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _busy ? null : _save,
               child: _busy
-                  ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                  ? const SizedBox(
+                      height: 22, width: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                   : Text(_editing ? 'Save changes' : 'Add customer'),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 16),
             const Text(
               'The location is not typed here. Staff capture it with the phone\'s GPS when they mark the installation.',
-              style: TextStyle(color: Colors.grey, fontSize: 12),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: pcsMuted, fontSize: 12),
             ),
           ],
         ),
@@ -240,17 +261,36 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     );
   }
 
+  Widget _section(String title, List<Widget> children) {
+    return Card(
+      margin: const EdgeInsets.only(top: 12),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pcsDeepBlue)),
+          const SizedBox(height: 12),
+          ...children,
+        ]),
+      ),
+    );
+  }
+
   Widget _field(TextEditingController controller, String label,
-      {String? Function(String?)? validator, TextInputType? keyboard, int lines = 1}) {
+      {String? Function(String?)? validator,
+      TextInputType? keyboard,
+      int lines = 1,
+      IconData? icon,
+      TextCapitalization capitalize = TextCapitalization.none}) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 14),
       child: TextFormField(
         controller: controller,
         keyboardType: keyboard,
+        textCapitalization: capitalize,
         minLines: lines,
         maxLines: lines,
         validator: validator,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, prefixIcon: icon == null ? null : Icon(icon)),
       ),
     );
   }

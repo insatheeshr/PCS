@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
@@ -101,7 +102,10 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+            style: FilledButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              minimumSize: const Size(100, 44),
+            ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Delete'),
           ),
@@ -121,139 +125,163 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
   Widget build(BuildContext context) {
     final c = _c;
     final session = Session.instance;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(c?.name ?? 'Customer'),
-        actions: [
-          if (c != null && session.canDelete)
-            IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(c)),
-        ],
+    if (c == null) {
+      return Scaffold(
+        appBar: pcsAppBar('Customer'),
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ErrorBox(message: _error ?? 'Could not load this customer.', onRetry: _load),
+      );
+    }
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              _header(c, session),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: _sections(c, session)),
+              ),
+            ],
+          ),
+        ),
       ),
-      body: _body(c, session),
     );
   }
 
-  Widget _body(Customer? c, Session session) {
-    if (_loading && c == null) return const Center(child: CircularProgressIndicator());
-    if (_error != null && c == null) return ErrorBox(message: _error!, onRetry: _load);
-    if (c == null) return const SizedBox.shrink();
-
+  Widget _header(Customer c, Session session) {
     final service = session.serviceById[c.serviceId];
     final mobile = (c.mobile ?? '').trim();
+    final nick = (c.nickname ?? '').trim();
+    final top = MediaQuery.of(context).padding.top;
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
-            StatusPill(c.status),
-            if (service != null)
-              Pill(service.name, background: Colors.grey.shade200, foreground: Colors.grey.shade800),
-            if ((c.nickname ?? '').trim().isNotEmpty)
-              Pill(c.nickname!.trim(), background: pcsLightBlue, foreground: const Color(0xFF0C447C)),
-            if (c.locationMissing) const NoLocationPill(),
-          ]),
-          const SizedBox(height: 12),
-          Row(children: [
-            if (mobile.isNotEmpty)
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _call(mobile),
-                  icon: const Icon(Icons.call),
-                  label: const Text('Call'),
-                ),
-              ),
-            if (mobile.isNotEmpty && session.canWrite) const SizedBox(width: 8),
-            if (session.canWrite)
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _edit(c),
-                  icon: const Icon(Icons.edit),
-                  label: const Text('Edit'),
-                ),
-              ),
-          ]),
-          if (!c.installationStatus && session.canWrite) ...[
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.orange.shade800),
-              onPressed: () => _markInstalled(c),
-              icon: const Icon(Icons.check_circle_outline),
-              label: const Text('Mark installed'),
-            ),
-          ],
-          if (c.locationMissing && session.canWrite) ...[
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              style: FilledButton.styleFrom(backgroundColor: Colors.amber.shade800),
-              onPressed: () => _captureLocation(c),
-              icon: const Icon(Icons.my_location),
-              label: const Text('Capture location (stand at the customer\'s place)'),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(children: [
-                _row('Name', c.name),
-                _row('Nickname', c.nickname ?? ''),
-                _row('User ID', c.ispUserId),
-                _passwordRow(c, session),
-                _row('Plan', planText(c)),
-                _row('PON ID', c.ponId ?? ''),
-                _row('Mobile', c.mobile ?? ''),
-                _row('Email', c.email ?? ''),
-                _row('Address', c.address ?? ''),
-                _row('MAC address', c.mac ?? ''),
-                _row('Modem owned by', c.deviceOwnedBy ?? ''),
-                _row('Installed on', c.installDate ?? ''),
-                _row('Installation', c.installationStatus ? 'Installed' : 'Pending'),
-                for (final e in c.custom.entries) _row(e.key, e.value.toString()),
-                _locationRow(c),
-              ]),
-            ),
-          ),
-          if (c.warnings.isNotEmpty && session.role != 'viewer') ...[
-            const SizedBox(height: 12),
-            Card(
-              color: Colors.amber.shade50,
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Please check (found when the sheet was imported)',
-                      style: TextStyle(fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  for (final w in c.warnings) Text('• $w'),
-                ]),
-              ),
-            ),
-          ],
-        ],
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(8, top + 4, 8, 22),
+      decoration: const BoxDecoration(
+        gradient: pcsGradient,
+        borderRadius: BorderRadius.only(bottomLeft: Radius.circular(32), bottomRight: Radius.circular(32)),
       ),
-    );
-  }
-
-  Widget _row(String label, String value, {Widget? trailing}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        SizedBox(width: 110, child: Text(label, style: const TextStyle(color: Colors.grey))),
-        Expanded(
-          child: SelectableText(value.isEmpty ? '—' : value, style: const TextStyle(fontWeight: FontWeight.w500)),
+      child: Column(children: [
+        Row(children: [
+          IconButton(
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          const Spacer(),
+          if (session.canDelete)
+            IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.white),
+              onPressed: () => _delete(c),
+            ),
+        ]),
+        InitialsAvatar(name: c.name, onDark: true, size: 78),
+        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Text(
+            c.name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w800),
+          ),
         ),
-        if (trailing != null) trailing,
+        if (nick.isNotEmpty)
+          Text(nick, style: TextStyle(color: Colors.white.withAlpha(215), fontSize: 14)),
+        const SizedBox(height: 10),
+        Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 6, children: [
+          StatusPill(c.status),
+          if (service != null)
+            Pill(service.name, background: Colors.white.withAlpha(230), foreground: pcsDeepBlue),
+          if (!c.installationStatus)
+            Pill('Pending install', background: Colors.orange.shade50, foreground: Colors.orange.shade900),
+          if (c.locationMissing) const NoLocationPill(),
+        ]),
+        const SizedBox(height: 18),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (mobile.isNotEmpty) _HeaderAction(icon: Icons.call, label: 'Call', onTap: () => _call(mobile)),
+          if (c.hasLocation) _HeaderAction(icon: Icons.map_outlined, label: 'Map', onTap: () => _openMap(c)),
+          if (session.canWrite) _HeaderAction(icon: Icons.edit_outlined, label: 'Edit', onTap: () => _edit(c)),
+        ]),
       ]),
     );
   }
 
+  List<Widget> _sections(Customer c, Session session) {
+    return [
+      if (!c.installationStatus && session.canWrite)
+        _TaskCard(
+          color: Colors.orange,
+          icon: Icons.construction_outlined,
+          title: 'Installation pending',
+          text: 'Mark it as installed when the device is set up at the customer\'s place.',
+          button: 'Mark installed',
+          onPressed: () => _markInstalled(c),
+        ),
+      if (c.locationMissing && session.canWrite)
+        _TaskCard(
+          color: Colors.amber,
+          icon: Icons.my_location,
+          title: 'Location not captured',
+          text: 'Stand at the customer\'s place and capture the location with your phone\'s GPS.',
+          button: 'Capture location',
+          onPressed: () => _captureLocation(c),
+        ),
+      _InfoCard('Connection', [
+        InfoRow('User ID', c.ispUserId),
+        _passwordRow(c, session),
+        InfoRow('Plan', planText(c)),
+        InfoRow('PON ID', c.ponId ?? ''),
+        InfoRow('MAC address', c.mac ?? ''),
+        InfoRow('Modem owned by', c.deviceOwnedBy ?? ''),
+      ]),
+      _InfoCard('Contact', [
+        InfoRow('Mobile', c.mobile ?? ''),
+        InfoRow('Email', c.email ?? ''),
+        InfoRow('Address', c.address ?? ''),
+      ]),
+      _InfoCard('Installation', [
+        InfoRow('Status', c.installationStatus ? 'Installed' : 'Pending'),
+        InfoRow('Installed on', c.installDate ?? ''),
+        _locationRow(c),
+      ]),
+      if (c.custom.isNotEmpty)
+        _InfoCard('More details', [for (final e in c.custom.entries) InfoRow(e.key, e.value.toString())]),
+      if (c.warnings.isNotEmpty && session.role != 'viewer')
+        Card(
+          color: Colors.amber.shade50,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: Colors.amber.shade200),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.warning_amber_rounded, color: Colors.amber.shade900),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Please check (found when the sheet was imported)',
+                      style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              for (final w in c.warnings) Text('•  $w'),
+            ]),
+          ),
+        ),
+    ];
+  }
+
   Widget _passwordRow(Customer c, Session session) {
-    if (!c.hasPassword) return _row('Password', '');
-    if (!session.canRevealPassword) return _row('Password', '••••••••');
+    if (!c.hasPassword) return const InfoRow('Password', '');
+    if (!session.canRevealPassword) return const InfoRow('Password', '••••••••');
     final shown = _shownPassword;
-    return _row(
+    return InfoRow(
       'Password',
       shown ?? '••••••••',
       trailing: _revealing
@@ -261,7 +289,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           : IconButton(
               visualDensity: VisualDensity.compact,
               tooltip: shown == null ? 'Show password' : 'Hide password',
-              icon: Icon(shown == null ? Icons.visibility : Icons.visibility_off),
+              icon: Icon(shown == null ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: pcsBlue),
               onPressed: _togglePassword,
             ),
     );
@@ -269,12 +297,115 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
 
   Widget _locationRow(Customer c) {
     if (!c.hasLocation) {
-      return _row('Location', c.installationStatus ? 'Not captured yet' : '');
+      return InfoRow('Location', c.installationStatus ? 'Not captured yet' : '');
     }
-    return _row(
+    return InfoRow(
       'Location',
       '${c.latitude!.toStringAsFixed(6)}, ${c.longitude!.toStringAsFixed(6)}',
-      trailing: TextButton(onPressed: () => _openMap(c), child: const Text('Open in Maps')),
+      trailing: TextButton(onPressed: () => _openMap(c), child: const Text('Open')),
+    );
+  }
+}
+
+class _HeaderAction extends StatelessWidget {
+  const _HeaderAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Column(children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(color: Colors.white.withAlpha(45), shape: BoxShape.circle),
+              child: Icon(icon, color: Colors.white),
+            ),
+            const SizedBox(height: 6),
+            Text(label, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard(this.title, this.rows);
+  final String title;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pcsDeepBlue)),
+          const SizedBox(height: 6),
+          ...rows,
+        ]),
+      ),
+    );
+  }
+}
+
+class _TaskCard extends StatelessWidget {
+  const _TaskCard({
+    required this.color,
+    required this.icon,
+    required this.title,
+    required this.text,
+    required this.button,
+    required this.onPressed,
+  });
+
+  final MaterialColor color;
+  final IconData icon;
+  final String title;
+  final String text;
+  final String button;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: color.shade50,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: color.shade200),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(icon, color: color.shade800),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(title,
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color.shade900)),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Text(text, style: TextStyle(color: color.shade900)),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: color.shade800),
+            onPressed: onPressed,
+            child: Text(button),
+          ),
+        ]),
+      ),
     );
   }
 }

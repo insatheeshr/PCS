@@ -101,7 +101,7 @@ class Api {
   }
 
   /// Quick check used by the "Test connection" button on the sign-in screen.
-  Future<void> health() => _run(() => _dio.get('/api/health'), (_) => null, auth: false);
+  Future<void> health() => _run(() => _dio.get('/api/health'), (_) {}, auth: false);
 
   // ---- sign in -------------------------------------------------------------
 
@@ -118,9 +118,14 @@ class Api {
   Future<User> me() =>
       _run(() => _dio.get('/api/me'), (d) => User.fromJson(Map<String, dynamic>.from(d as Map)));
 
+  Future<User> updateMe(Map<String, dynamic> body) => _run(
+        () => _dio.patch('/api/me', data: body),
+        (d) => User.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
   Future<void> changePassword(String current, String next) => _run(
         () => _dio.post('/api/me/password', data: {'current_password': current, 'new_password': next}),
-        (_) => null,
+        (_) {},
       );
 
   // ---- services and dashboard ----------------------------------------------
@@ -141,6 +146,7 @@ class Api {
   Future<CustomerPage> customers({
     int? serviceId,
     String? q,
+    String? status,
     String? installation,
     String? location,
     int limit = 30,
@@ -150,6 +156,7 @@ class Api {
         () => _dio.get('/api/customers', queryParameters: {
           if (serviceId != null) 'service_id': serviceId,
           if (q != null && q.trim().isNotEmpty) 'q': q.trim(),
+          if (status != null) 'status': status,
           if (installation != null) 'installation': installation,
           if (location != null) 'location': location,
           'limit': limit,
@@ -181,7 +188,7 @@ class Api {
       );
 
   Future<void> deleteCustomer(int id) =>
-      _run(() => _dio.delete('/api/customers/$id'), (_) => null);
+      _run(() => _dio.delete('/api/customers/$id'), (_) {});
 
   Future<Customer> completeInstallation(int id, LocationReading reading, {String? ponId}) => _run(
         () => _dio.post('/api/customers/$id/installation', data: {

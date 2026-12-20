@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../theme.dart';
 import '../widgets/common.dart';
 
 enum CaptureMode { installation, locationOnly }
@@ -109,32 +110,84 @@ class _LocationCaptureScreenState extends State<LocationCaptureScreen> {
     }
   }
 
+  Widget _error(String text) {
+    return Container(
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(Icons.error_outline, size: 20, color: Colors.red.shade700),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: TextStyle(color: Colors.red.shade700))),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = _position;
+    final c = widget.customer;
     return Scaffold(
-      appBar: AppBar(title: Text(_install ? 'Complete installation' : 'Capture location')),
+      appBar: pcsAppBar(_install ? 'Complete installation' : 'Capture location'),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Card(
-          child: ListTile(
-            title: Text(widget.customer.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text(widget.customer.address ?? ''),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(children: [
+              InitialsAvatar(name: c.name, size: 46),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(c.name,
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: pcsDeepBlue)),
+                  if ((c.address ?? '').trim().isNotEmpty)
+                    Text(c.address!.trim(), maxLines: 2, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: pcsMuted, fontSize: 13)),
+                ]),
+              ),
+            ]),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Container(
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(color: Colors.amber.shade50, borderRadius: BorderRadius.circular(8)),
-          child: const Text(
-            'Stand at the customer\'s place before you tap the button. '
-            'The location is read from the phone\'s GPS and cannot be typed.',
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(color: pcsLightBlue, borderRadius: BorderRadius.circular(16)),
+          child: const Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.info_outline, color: pcsBlue),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Stand at the customer\'s place before you tap the button. '
+                'The location is read from the phone\'s GPS and cannot be typed.',
+                style: TextStyle(color: pcsDeepBlue, height: 1.3),
+              ),
+            ),
+          ]),
+        ),
+        const SizedBox(height: 24),
+        Center(
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: p == null ? pcsLightBlue : Colors.green.shade50,
+            ),
+            child: Icon(
+              p == null ? Icons.my_location : Icons.check_circle_outline,
+              size: 56,
+              color: p == null ? pcsBlue : Colors.green.shade700,
+            ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 24),
         if (_install) ...[
           TextField(
             controller: _pon,
-            decoration: const InputDecoration(labelText: 'PON ID (optional, like 2-10)'),
+            decoration: const InputDecoration(
+              labelText: 'PON ID (optional, like 2-10)',
+              prefixIcon: Icon(Icons.router_outlined),
+            ),
           ),
           const SizedBox(height: 16),
         ],
@@ -142,46 +195,58 @@ class _LocationCaptureScreenState extends State<LocationCaptureScreen> {
           onPressed: (_reading || _saving) ? null : _readGps,
           icon: _reading
               ? const SizedBox(
-                  height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Icon(Icons.my_location),
+                  height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
+              : const Icon(Icons.gps_fixed),
           label: Text(_reading ? 'Reading GPS…' : (p == null ? 'Get my location' : 'Read again')),
         ),
-        if (_gpsError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(_gpsError!, style: TextStyle(color: Colors.red.shade700)),
-          ),
+        if (_gpsError != null) _error(_gpsError!),
         if (p != null) ...[
           const SizedBox(height: 16),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(16),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Latitude: ${p.latitude.toStringAsFixed(6)}'),
-                Text('Longitude: ${p.longitude.toStringAsFixed(6)}'),
-                Text('Accuracy: about ${p.accuracy.round()} m  (smaller is better)'),
+                const Text('Your reading',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: pcsDeepBlue)),
+                const SizedBox(height: 8),
+                InfoRow('Latitude', p.latitude.toStringAsFixed(6)),
+                InfoRow('Longitude', p.longitude.toStringAsFixed(6)),
+                InfoRow('Accuracy', 'about ${p.accuracy.round()} m'),
+                const SizedBox(height: 6),
+                _signalChip(p.accuracy),
                 if (p.isMocked)
-                  Text('A fake location app seems to be on. Turn it off.',
-                      style: TextStyle(color: Colors.red.shade700)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text('A fake location app seems to be on. Turn it off.',
+                        style: TextStyle(color: Colors.red.shade700)),
+                  ),
               ]),
             ),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: Colors.green.shade700),
             onPressed: _saving ? null : _save,
             icon: _saving
                 ? const SizedBox(
-                    height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))
                 : const Icon(Icons.check),
             label: Text(_install ? 'Confirm installation' : 'Save location'),
           ),
         ],
-        if (_saveError != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(_saveError!, style: TextStyle(color: Colors.red.shade700)),
-          ),
+        if (_saveError != null) _error(_saveError!),
       ]),
     );
+  }
+
+  Widget _signalChip(double accuracy) {
+    if (accuracy <= 20) {
+      return Pill('Excellent signal', background: Colors.green.shade50, foreground: Colors.green.shade800);
+    }
+    if (accuracy <= 50) {
+      return const Pill('Good signal', background: pcsLightBlue, foreground: pcsDeepBlue);
+    }
+    return Pill('Weak signal. It may be refused, read again outside.',
+        background: Colors.orange.shade50, foreground: Colors.orange.shade900);
   }
 }

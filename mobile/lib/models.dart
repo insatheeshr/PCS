@@ -9,9 +9,13 @@ class User {
     required this.mustChangePassword,
     required this.language,
     required this.serviceIds,
+    this.mobile,
+    this.email,
   });
 
   final int id;
+  final String? mobile;
+  final String? email;
   final String username;
   final String fullName;
   final String role;
@@ -27,6 +31,8 @@ class User {
         mustChangePassword: (j['must_change_password'] ?? false) as bool,
         language: (j['language'] ?? 'en') as String,
         serviceIds: ((j['service_ids'] ?? []) as List).map((e) => e as int).toList(),
+        mobile: j['mobile'] as String?,
+        email: j['email'] as String?,
       );
 }
 
