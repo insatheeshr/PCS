@@ -11,3 +11,4 @@ pgdata/
 mobile/.dart_tool/
 mobile/build/
 mobile/.flutter-plugins*
+.DS_Store
