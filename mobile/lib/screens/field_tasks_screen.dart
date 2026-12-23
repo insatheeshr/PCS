@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/customer_list_view.dart';
+import '../i18n.dart';
 
 /// To-do list for staff in the field: pending installations, and customers with no saved location.
 class FieldTasksView extends StatelessWidget {
@@ -30,9 +31,9 @@ class FieldTasksView extends StatelessWidget {
               labelColor: pcsBlue,
               unselectedLabelColor: Colors.white,
               labelStyle: const TextStyle(fontWeight: FontWeight.w700),
-              tabs: const [
-                Tab(height: 40, text: 'Installations'),
-                Tab(height: 40, text: 'Location needed'),
+              tabs: [
+                Tab(height: 40, text: tr('Installations')),
+                Tab(height: 40, text: tr('Location needed')),
               ],
             ),
           ),

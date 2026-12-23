@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../session.dart';
 import '../theme.dart';
+import '../i18n.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -134,8 +135,8 @@ class _LoginScreenState extends State<LoginScreen> {
         enableSuggestions: false,
         textInputAction: TextInputAction.next,
         onSubmitted: (_) => _passFocus.requestFocus(),
-        decoration: const InputDecoration(
-          labelText: 'Username',
+        decoration: InputDecoration(
+          labelText: tr('Username'),
           prefixIcon: Icon(Icons.person_outline),
         ),
       ),
@@ -147,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
         textInputAction: TextInputAction.done,
         onSubmitted: (_) => _signIn(),
         decoration: InputDecoration(
-          labelText: 'Password',
+          labelText: tr('Password'),
           prefixIcon: const Icon(Icons.lock_outline),
           suffixIcon: IconButton(
             icon: Icon(_hide ? Icons.visibility_outlined : Icons.visibility_off_outlined),
@@ -185,9 +186,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   keyboardType: TextInputType.url,
                   autocorrect: false,
                   enableSuggestions: false,
-                  decoration: const InputDecoration(
-                    labelText: 'Server address',
-                    hintText: 'http://192.168.1.20:8000',
+                  decoration: InputDecoration(
+                    labelText: tr('Server address'),
+                    hintText: tr('http://192.168.1.20:8000'),
                     prefixIcon: Icon(Icons.dns_outlined),
                   ),
                 ),
@@ -200,6 +201,8 @@ class _LoginScreenState extends State<LoginScreen> {
               ])
             : const SizedBox(width: double.infinity),
       ),
+      const SizedBox(height: 14),
+      const Center(child: LanguageSwitch()),
     ]);
   }
 

@@ -128,6 +128,46 @@ class Api {
         (_) {},
       );
 
+  // ---- admin: staff ---------------------------------------------------------
+
+  Future<List<User>> users() => _run(
+        () => _dio.get('/api/users'),
+        (d) => (d as List).map((e) => User.fromJson(Map<String, dynamic>.from(e as Map))).toList(),
+      );
+
+  Future<User> createUser(Map<String, dynamic> body) => _run(
+        () => _dio.post('/api/users', data: body),
+        (d) => User.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
+  Future<User> updateUser(int id, Map<String, dynamic> body) => _run(
+        () => _dio.patch('/api/users/$id', data: body),
+        (d) => User.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
+  /// Returns the temporary password. The old password can never be read back.
+  Future<String> resetPassword(int id) => _run(
+        () => _dio.post('/api/users/$id/reset-password'),
+        (d) => (d as Map)['temporary_password'] as String,
+      );
+
+  // ---- admin: services ------------------------------------------------------
+
+  Future<Service> createService(Map<String, dynamic> body) => _run(
+        () => _dio.post('/api/services', data: body),
+        (d) => Service.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
+  Future<Service> updateService(int id, Map<String, dynamic> body) => _run(
+        () => _dio.patch('/api/services/$id', data: body),
+        (d) => Service.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
+  Future<Service> setCardFields(int id, List<String> fields) => _run(
+        () => _dio.put('/api/services/$id/card-fields', data: {'fields': fields}),
+        (d) => Service.fromJson(Map<String, dynamic>.from(d as Map)),
+      );
+
   // ---- services and dashboard ----------------------------------------------
 
   Future<List<Service>> services() => _run(
@@ -149,7 +189,7 @@ class Api {
     String? status,
     String? installation,
     String? location,
-    int limit = 30,
+    int limit = 40,
     int offset = 0,
   }) =>
       _run(
@@ -189,6 +229,34 @@ class Api {
 
   Future<void> deleteCustomer(int id) =>
       _run(() => _dio.delete('/api/customers/$id'), (_) {});
+
+  // ---- Excel import and export (admin) ----
+  Future<Map<String, dynamic>> importPreview(int serviceId, List<int> bytes, String filename,
+          {bool swapDates = false}) =>
+      _importCall('preview', serviceId, bytes, filename, swapDates);
+
+  Future<Map<String, dynamic>> importCommit(int serviceId, List<int> bytes, String filename,
+          {bool swapDates = false}) =>
+      _importCall('commit', serviceId, bytes, filename, swapDates);
+
+  Future<Map<String, dynamic>> _importCall(
+      String action, int serviceId, List<int> bytes, String filename, bool swapDates) {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    return _run(
+      () => _dio.post('/api/imports/$action',
+          queryParameters: {'service_id': serviceId, 'swap_ambiguous_dates': swapDates},
+          data: form,
+          options: Options(sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2))),
+      (d) => Map<String, dynamic>.from(d as Map),
+    );
+  }
+
+  Future<List<int>> exportService(int serviceId, {bool includePasswords = false}) => _run(
+        () => _dio.get<List<int>>('/api/export/$serviceId.xlsx',
+            queryParameters: {'include_passwords': includePasswords},
+            options: Options(responseType: ResponseType.bytes, receiveTimeout: const Duration(minutes: 2))),
+        (d) => List<int>.from(d as List),
+      );
 
   Future<Customer> completeInstallation(int id, LocationReading reading, {String? ponId}) => _run(
         () => _dio.post('/api/customers/$id/installation', data: {

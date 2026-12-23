@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../session.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -77,19 +78,19 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           controller: _name,
           textCapitalization: TextCapitalization.words,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Full name', prefixIcon: Icon(Icons.person_outline)),
+          decoration: InputDecoration(labelText: tr('Full name'), prefixIcon: Icon(Icons.person_outline)),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _mobile,
           keyboardType: TextInputType.phone,
-          decoration: const InputDecoration(labelText: 'Mobile', prefixIcon: Icon(Icons.phone_outlined)),
+          decoration: InputDecoration(labelText: tr('Mobile'), prefixIcon: Icon(Icons.phone_outlined)),
         ),
         const SizedBox(height: 14),
         TextField(
           controller: _email,
           keyboardType: TextInputType.emailAddress,
-          decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline)),
+          decoration: InputDecoration(labelText: tr('Email'), prefixIcon: Icon(Icons.mail_outline)),
         ),
         if (_error != null)
           Padding(

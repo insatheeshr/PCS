@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
@@ -6,6 +6,7 @@ import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'customer_list_screen.dart';
+import '../i18n.dart';
 
 int _n(dynamic v) => (v as num?)?.toInt() ?? 0;
 
@@ -78,7 +79,7 @@ class _DashboardTabState extends State<DashboardTab> {
         textInputAction: TextInputAction.search,
         onSubmitted: _doSearch,
         decoration: InputDecoration(
-          hintText: 'Search name, phone or any detail',
+          hintText: tr('Search name, phone or any detail'),
           filled: false,
           border: InputBorder.none,
           enabledBorder: InputBorder.none,

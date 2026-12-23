@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:geolocator/geolocator.dart';
 
 import '../api.dart';
 import '../models.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 enum CaptureMode { installation, locationOnly }
 
@@ -184,8 +185,8 @@ class _LocationCaptureScreenState extends State<LocationCaptureScreen> {
         if (_install) ...[
           TextField(
             controller: _pon,
-            decoration: const InputDecoration(
-              labelText: 'PON ID (optional, like 2-10)',
+            decoration: InputDecoration(
+              labelText: tr('PON ID (optional, like 2-10)'),
               prefixIcon: Icon(Icons.router_outlined),
             ),
           ),

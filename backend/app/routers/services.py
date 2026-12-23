@@ -49,7 +49,15 @@ def update_service(service_id: int, body: ServiceUpdate, db: Session = Depends(g
     service = db.get(Service, service_id)
     if service is None:
         raise HTTPException(404, "Service not found")
-    for key, value in body.model_dump(exclude_unset=True).items():
+    data = {k: v for k, v in body.model_dump(exclude_unset=True).items()
+            if v is not None or k == "extra_fields"}
+    if "name" in data:
+        data["name"] = data["name"].strip()
+        clash = db.scalar(select(Service.id).where(
+            func.lower(Service.name) == data["name"].lower(), Service.id != service.id))
+        if clash:
+            raise HTTPException(409, "A service with this name already exists")
+    for key, value in data.items():
         setattr(service, key, value)
     audit(db, admin, "update_service", "service", service.id)
     db.commit()

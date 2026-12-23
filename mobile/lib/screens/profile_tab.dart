@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'change_password_screen.dart';
 import 'profile_edit_screen.dart';
+import '../i18n.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -63,6 +64,18 @@ class ProfileTab extends StatelessWidget {
                         .push(MaterialPageRoute(builder: (_) => const ChangePasswordScreen())),
                   ),
                 ]),
+              ),
+              const SizedBox(height: 14),
+              const Card(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(children: [
+                    Icon(Icons.translate, color: pcsBlue),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Language', style: TextStyle(fontWeight: FontWeight.w600))),
+                    LanguageSwitch(),
+                  ]),
+                ),
               ),
               const SizedBox(height: 14),
               Card(

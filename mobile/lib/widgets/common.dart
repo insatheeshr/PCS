@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../theme.dart';
+import '../i18n.dart';
 
 void showMessage(BuildContext context, String text, {bool error = false}) {
   ScaffoldMessenger.of(context).hideCurrentSnackBar();

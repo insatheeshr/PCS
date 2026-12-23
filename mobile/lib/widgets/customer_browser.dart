@@ -1,9 +1,12 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
+import '../models.dart';
+import '../session.dart';
 import '../theme.dart';
 import 'customer_list_view.dart';
+import '../i18n.dart';
 
 /// Search box + filter chips + the customer list. Used on the Customers tab and on pushed list screens.
 class CustomerBrowser extends StatefulWidget {
@@ -31,12 +34,14 @@ class _CustomerBrowserState extends State<CustomerBrowser> {
   Timer? _debounce;
   late String _q;
   late String _filter;
+  int? _serviceId;
 
   @override
   void initState() {
     super.initState();
     _q = (widget.initialQuery ?? '').trim();
     _ctl = TextEditingController(text: _q);
+    _serviceId = widget.serviceId;
     _filter = _filters.containsKey(widget.initialFilter) ? widget.initialFilter : 'all';
   }
 
@@ -59,6 +64,31 @@ class _CustomerBrowserState extends State<CustomerBrowser> {
     _debounce?.cancel();
     _ctl.clear();
     setState(() => _q = '');
+  }
+
+  List<Service> get _services => Session.instance.services.where((s) => s.isActive).toList();
+
+  // Only offer the service filter when it is not already fixed and there is more than one service.
+  bool get _showServiceFilter => widget.serviceId == null && _services.length > 1;
+
+  Widget _serviceChip(int? id, String label, Color color, {IconData? icon}) {
+    final selected = _serviceId == id;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        avatar: icon != null
+            ? Icon(icon, size: 16, color: selected ? Colors.white : color)
+            : CircleAvatar(radius: 6, backgroundColor: selected ? Colors.white : color),
+        label: Text(label),
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: color,
+        backgroundColor: Colors.white,
+        side: BorderSide(color: selected ? color : const Color(0xFFD5DEEA)),
+        labelStyle: TextStyle(fontWeight: FontWeight.w700, color: selected ? Colors.white : pcsDeepBlue),
+        onSelected: (_) => setState(() => _serviceId = id),
+      ),
+    );
   }
 
   String? get _status {
@@ -88,7 +118,7 @@ class _CustomerBrowserState extends State<CustomerBrowser> {
             setState(() => _q = v.trim());
           },
           decoration: InputDecoration(
-            hintText: 'Search name, phone or any detail',
+            hintText: tr('Search name, phone or any detail'),
             prefixIcon: const Icon(Icons.search),
             suffixIcon: _ctl.text.isEmpty
                 ? null
@@ -96,6 +126,18 @@ class _CustomerBrowserState extends State<CustomerBrowser> {
           ),
         ),
       ),
+      if (_showServiceFilter)
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            children: [
+              _serviceChip(null, 'All services', pcsBlue, icon: Icons.apps),
+              for (final sv in _services) _serviceChip(sv.id, sv.name, sv.color),
+            ],
+          ),
+        ),
       SizedBox(
         height: 42,
         child: ListView(
@@ -125,8 +167,8 @@ class _CustomerBrowserState extends State<CustomerBrowser> {
       const SizedBox(height: 4),
       Expanded(
         child: CustomerListView(
-          key: ValueKey('$_q|$_filter|${widget.serviceId}'),
-          serviceId: widget.serviceId,
+          key: ValueKey('$_q|$_filter|$_serviceId'),
+          serviceId: _serviceId,
           q: _q.isEmpty ? null : _q,
           status: _status,
           installation: _filter == 'pending' ? 'pending' : null,

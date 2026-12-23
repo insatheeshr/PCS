@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
@@ -8,6 +8,7 @@ import '../screens/customer_detail_screen.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'common.dart';
+import '../i18n.dart';
 
 /// A scrolling list of customer cards that loads more as you scroll.
 class CustomerListView extends StatefulWidget {
@@ -119,12 +120,12 @@ class _CustomerListViewState extends State<CustomerListView> {
       child: ListView.builder(
         controller: _scroll,
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 96),
         itemCount: _items.length + 2,
         itemBuilder: (context, i) {
           if (i == 0) {
             return Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 6),
+              padding: const EdgeInsets.fromLTRB(6, 2, 4, 4),
               child: Text('$_total customer${_total == 1 ? '' : 's'}',
                   style: const TextStyle(color: pcsMuted, fontWeight: FontWeight.w600)),
             );
@@ -150,120 +151,131 @@ Future<void> _callNumber(BuildContext context, String number) async {
   if (!ok && context.mounted) showMessage(context, 'Could not open the phone dialer.', error: true);
 }
 
-IconData? _iconFor(String key) {
-  switch (key) {
-    case 'mobile':
-      return Icons.phone_outlined;
-    case 'plan':
-    case 'plan_type':
-      return Icons.speed_outlined;
-    case 'address':
-      return Icons.location_on_outlined;
-    case 'email':
-      return Icons.mail_outline;
-    case 'pon_id':
-      return Icons.router_outlined;
-    case 'mac':
-      return Icons.memory_outlined;
-    case 'isp_user_id':
-      return Icons.badge_outlined;
-    case 'install_date':
-      return Icons.event_outlined;
-    default:
-      return null;
-  }
-}
-
+/// Slim two-line card, so many customers fit on one screen.
 class _CustomerCard extends StatelessWidget {
   const _CustomerCard({required this.customer, required this.onTap});
   final Customer customer;
   final VoidCallback onTap;
-
-  Widget _fieldRow(String key) {
-    final icon = _iconFor(key);
-    final value = fieldValue(customer, key);
-    return Padding(
-      padding: const EdgeInsets.only(top: 4),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        if (icon != null) ...[
-          Icon(icon, size: 15, color: pcsMuted),
-          const SizedBox(width: 6),
-        ],
-        Expanded(
-          child: Text(
-            icon != null ? value : '${labelFor(key)}: $value',
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF2B3A4F)),
-          ),
-        ),
-      ]),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
     final service = Session.instance.serviceById[customer.serviceId];
     final accent = service?.color ?? pcsBlue;
     final fields = (service?.cardFields.isNotEmpty ?? false) ? service!.cardFields : defaultCardFields;
-    final shown = fields.where((f) => f != 'name' && f != 'nickname' && f != 'status').toList();
+    final values = [
+      for (final f in fields)
+        if (f != 'name' && f != 'nickname' && f != 'status' && fieldValue(customer, f).isNotEmpty)
+          fieldValue(customer, f),
+    ];
     final nick = (customer.nickname ?? '').trim();
+    final subtitle = [if (nick.isNotEmpty) nick, ...values].join('  ·  ');
     final mobile = (customer.mobile ?? '').trim();
-    final sub = [if (nick.isNotEmpty) nick, if (service != null) service.name].join('  ·  ');
-    final needsTag = !customer.installationStatus || customer.locationMissing;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 5),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            InitialsAvatar(name: customer.name, color: accent, size: 46),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(
-                      customer.name,
+    final Color statusColor;
+    final String statusText;
+    switch (customer.status) {
+      case 'Active':
+        statusColor = Colors.green.shade600;
+        statusText = 'Active';
+      case 'DeActive':
+        statusColor = Colors.red.shade600;
+        statusText = 'DeActive';
+      default:
+        statusColor = Colors.grey.shade500;
+        statusText = 'No status';
+    }
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE1E8F2)),
+        boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 8, offset: Offset(0, 3))],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(14),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: accent, width: 5)),
+            ),
+            padding: const EdgeInsets.fromLTRB(9, 8, 6, 8),
+            child: Row(children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: accent.withAlpha(30), borderRadius: BorderRadius.circular(12)),
+                child: Text(
+                  initialsOf(customer.name),
+                  style: TextStyle(color: accent, fontSize: 15, fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Flexible(
+                      child: Text(
+                        customer.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: pcsDeepBlue),
+                      ),
+                    ),
+                    if (!customer.installationStatus)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
+                        child: Icon(Icons.construction, size: 15, color: Colors.orange.shade700),
+                      ),
+                    if (customer.locationMissing)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4),
+                        child: Icon(Icons.location_off, size: 15, color: Colors.amber.shade800),
+                      ),
+                  ]),
+                  if (subtitle.isNotEmpty)
+                    Text(
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: pcsDeepBlue),
+                      style: const TextStyle(fontSize: 12.5, color: pcsMuted),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  StatusPill(customer.status),
                 ]),
-                if (sub.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(sub, style: const TextStyle(fontSize: 12.5, color: pcsMuted)),
-                  ),
-                for (final f in shown)
-                  if (fieldValue(customer, f).isNotEmpty) _fieldRow(f),
-                if (needsTag)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Wrap(spacing: 6, runSpacing: 4, children: [
-                      if (!customer.installationStatus)
-                        Pill('Pending install',
-                            background: Colors.orange.shade50, foreground: Colors.orange.shade900),
-                      if (customer.locationMissing) const NoLocationPill(),
-                    ]),
-                  ),
-              ]),
-            ),
-            if (mobile.isNotEmpty)
-              IconButton(
-                tooltip: 'Call',
-                icon: const Icon(Icons.call_outlined, color: pcsBlue),
-                onPressed: () => _callNumber(context, mobile),
-              )
-            else
+              ),
               const SizedBox(width: 8),
-          ]),
+              Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(color: statusColor, shape: BoxShape.circle),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(statusText,
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: statusColor)),
+                ]),
+                if (service != null)
+                  Text(service.name,
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent)),
+              ]),
+              if (mobile.isNotEmpty)
+                InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => _callNumber(context, mobile),
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Icon(Icons.call, size: 20, color: accent),
+                  ),
+                )
+              else
+                const SizedBox(width: 10),
+            ]),
+          ),
         ),
       ),
     );

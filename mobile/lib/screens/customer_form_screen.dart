@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
 import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../i18n.dart';
 
 /// Add a customer (existing == null) or edit one.
 class CustomerFormScreen extends StatefulWidget {
@@ -131,29 +132,29 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               _section('Service', [
                 DropdownButtonFormField<int>(
                   initialValue: _serviceId,
-                  decoration: const InputDecoration(labelText: 'Service *', prefixIcon: Icon(Icons.wifi)),
+                  decoration: InputDecoration(labelText: tr('Service *'), prefixIcon: Icon(Icons.wifi)),
                   items: [for (final s in services) DropdownMenuItem(value: s.id, child: Text(s.name))],
                   onChanged: (v) => setState(() => _serviceId = v),
-                  validator: (v) => v == null ? 'Choose the service' : null,
+                  validator: (v) => v == null ? tr('Choose the service') : null,
                 ),
               ]),
             _section('Customer', [
               _field(_name, 'Name *', icon: Icons.person_outline,
                   capitalize: TextCapitalization.words,
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the name' : null),
+                  validator: (v) => (v ?? '').trim().isEmpty ? tr('Enter the name') : null),
               _field(_nick, 'Nickname', icon: Icons.tag),
               _field(_mobile, 'Mobile', icon: Icons.phone_outlined, keyboard: TextInputType.phone),
               _field(_email, 'Email', icon: Icons.mail_outline, keyboard: TextInputType.emailAddress,
                   validator: (v) {
                 final t = (v ?? '').trim();
                 if (t.isEmpty) return null;
-                return _emailRe.hasMatch(t) ? null : 'This email does not look right';
+                return _emailRe.hasMatch(t) ? null : tr('This email does not look right');
               }),
               _field(_address, 'Address', icon: Icons.location_on_outlined, lines: 3),
             ]),
             _section('Connection', [
               _field(_uid, 'User ID *', icon: Icons.badge_outlined,
-                  validator: (v) => (v ?? '').trim().isEmpty ? 'Enter the user ID' : null),
+                  validator: (v) => (v ?? '').trim().isEmpty ? tr('Enter the user ID') : null),
               Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: TextFormField(
@@ -161,7 +162,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                   obscureText: _hidePassword,
                   autocorrect: false,
                   decoration: InputDecoration(
-                    labelText: _editing ? 'Password (leave empty to keep the old one)' : 'Password',
+                    labelText: tr(_editing ? 'Password (leave empty to keep the old one)' : 'Password'),
                     prefixIcon: const Icon(Icons.key_outlined),
                     suffixIcon: IconButton(
                       icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
@@ -187,7 +188,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                     child: DropdownButtonFormField<String?>(
                       initialValue: _planType,
                       isExpanded: true,
-                      decoration: const InputDecoration(labelText: 'Plan type'),
+                      decoration: InputDecoration(labelText: tr('Plan type')),
                       items: const [
                         DropdownMenuItem<String?>(value: null, child: Text('Not set')),
                         DropdownMenuItem<String?>(value: 'monthly', child: Text('Monthly')),
@@ -201,7 +202,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
               _field(_pon, 'PON ID (like 2-10 or 2-10/3-15)', icon: Icons.router_outlined, validator: (v) {
                 final t = (v ?? '').replaceAll(' ', '');
                 if (t.isEmpty) return null;
-                return _ponRe.hasMatch(t) ? null : 'Use the format 2-10 or 2-10/3-15';
+                return _ponRe.hasMatch(t) ? null : tr('Use the format 2-10 or 2-10/3-15');
               }),
               _field(_mac, 'MAC address', icon: Icons.memory_outlined),
               Padding(
@@ -209,8 +210,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 child: DropdownButtonFormField<String?>(
                   initialValue: _owner,
                   isExpanded: true,
-                  decoration: const InputDecoration(
-                      labelText: 'Modem owned by', prefixIcon: Icon(Icons.devices_other_outlined)),
+                  decoration: InputDecoration(
+                      labelText: tr('Modem owned by'), prefixIcon: Icon(Icons.devices_other_outlined)),
                   items: [
                     for (final o in ownerItems) DropdownMenuItem<String?>(value: o, child: Text(o ?? 'Not set')),
                   ],
@@ -221,13 +222,13 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
             _section('Status', [
               DropdownButtonFormField<String>(
                 initialValue: _status,
-                decoration: const InputDecoration(labelText: 'Status *', prefixIcon: Icon(Icons.toggle_on_outlined)),
+                decoration: InputDecoration(labelText: tr('Status *'), prefixIcon: Icon(Icons.toggle_on_outlined)),
                 items: const [
                   DropdownMenuItem(value: 'Active', child: Text('Active')),
                   DropdownMenuItem(value: 'DeActive', child: Text('DeActive')),
                 ],
                 onChanged: (v) => setState(() => _status = v),
-                validator: (v) => v == null ? 'Choose Active or DeActive' : null,
+                validator: (v) => v == null ? tr('Choose Active or DeActive') : null,
               ),
             ]),
             if (_error != null)
@@ -290,7 +291,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
         minLines: lines,
         maxLines: lines,
         validator: validator,
-        decoration: InputDecoration(labelText: label, prefixIcon: icon == null ? null : Icon(icon)),
+        decoration: InputDecoration(labelText: tr(label), prefixIcon: icon == null ? null : Icon(icon)),
       ),
     );
   }

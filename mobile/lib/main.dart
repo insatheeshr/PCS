@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'i18n.dart' show I18n;
 import 'screens/change_password_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'session.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await I18n.instance.load();
   runApp(const PcsApp());
 }
 
@@ -17,12 +19,17 @@ class PcsApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'PCS Customer Manager',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      navigatorKey: navigatorKey,
-      home: const _Root(),
+    // A new key when the language changes makes the whole app redraw in that language.
+    return ListenableBuilder(
+      listenable: I18n.instance,
+      builder: (context, _) => MaterialApp(
+        key: ValueKey(I18n.instance.code),
+        title: 'PCS Customer Manager',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        navigatorKey: navigatorKey,
+        home: const _Root(),
+      ),
     );
   }
 }

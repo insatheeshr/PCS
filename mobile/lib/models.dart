@@ -11,9 +11,11 @@ class User {
     required this.serviceIds,
     this.mobile,
     this.email,
+    this.isActive = true,
   });
 
   final int id;
+  final bool isActive;
   final String? mobile;
   final String? email;
   final String username;
@@ -33,6 +35,7 @@ class User {
         serviceIds: ((j['service_ids'] ?? []) as List).map((e) => e as int).toList(),
         mobile: j['mobile'] as String?,
         email: j['email'] as String?,
+        isActive: (j['is_active'] ?? true) as bool,
       );
 }
 

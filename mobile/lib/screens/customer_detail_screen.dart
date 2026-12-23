@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import 'customer_form_screen.dart';
 import 'location_capture_screen.dart';
+import '../i18n.dart';
 
 class CustomerDetailScreen extends StatefulWidget {
   const CustomerDetailScreen({super.key, required this.customerId});
@@ -203,9 +204,9 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         ]),
         const SizedBox(height: 18),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          if (mobile.isNotEmpty) _HeaderAction(icon: Icons.call, label: 'Call', onTap: () => _call(mobile)),
-          if (c.hasLocation) _HeaderAction(icon: Icons.map_outlined, label: 'Map', onTap: () => _openMap(c)),
-          if (session.canWrite) _HeaderAction(icon: Icons.edit_outlined, label: 'Edit', onTap: () => _edit(c)),
+          if (mobile.isNotEmpty) _HeaderAction(icon: Icons.call, label: tr('Call'), onTap: () => _call(mobile)),
+          if (c.hasLocation) _HeaderAction(icon: Icons.map_outlined, label: tr('Map'), onTap: () => _openMap(c)),
+          if (session.canWrite) _HeaderAction(icon: Icons.edit_outlined, label: tr('Edit'), onTap: () => _edit(c)),
         ]),
       ]),
     );
@@ -218,7 +219,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           color: Colors.orange,
           icon: Icons.construction_outlined,
           title: 'Installation pending',
-          text: 'Mark it as installed when the device is set up at the customer\'s place.',
+          text: tr('Mark it as installed when the device is set up at the customer\'s place.'),
           button: 'Mark installed',
           onPressed: () => _markInstalled(c),
         ),
@@ -227,7 +228,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           color: Colors.amber,
           icon: Icons.my_location,
           title: 'Location not captured',
-          text: 'Stand at the customer\'s place and capture the location with your phone\'s GPS.',
+          text: tr('Stand at the customer\'s place and capture the location with your phone\'s GPS.'),
           button: 'Capture location',
           onPressed: () => _captureLocation(c),
         ),
@@ -288,7 +289,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
           : IconButton(
               visualDensity: VisualDensity.compact,
-              tooltip: shown == null ? 'Show password' : 'Hide password',
+              tooltip: tr(shown == null ? 'Show password' : 'Hide password'),
               icon: Icon(shown == null ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: pcsBlue),
               onPressed: _togglePassword,
             ),

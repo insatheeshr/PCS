@@ -18,6 +18,7 @@ class Session extends ChangeNotifier {
 
   /// Viewers are read-only.
   bool get canWrite => user != null && role != 'viewer';
+  bool get isAdmin => role == 'admin';
   bool get canDelete => role == 'admin' || role == 'manager';
   bool get canRevealPassword => role == 'admin' || role == 'manager' || role == 'staff';
 
@@ -28,6 +29,11 @@ class Session extends ChangeNotifier {
     final s = await Api.instance.services();
     user = u;
     services = s;
+    notifyListeners();
+  }
+
+  Future<void> reloadServices() async {
+    services = await Api.instance.services();
     notifyListeners();
   }
 
