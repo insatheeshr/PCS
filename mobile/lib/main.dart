@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'api.dart';
@@ -28,6 +29,18 @@ class PcsApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
         navigatorKey: navigatorKey,
+        // In a wide browser window keep the phone-style layout readable in the middle.
+        builder: kIsWeb
+            ? (context, child) => ColoredBox(
+                  color: const Color(0xFFE4EAF3),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: child,
+                    ),
+                  ),
+                )
+            : null,
         home: const _Root(),
       ),
     );

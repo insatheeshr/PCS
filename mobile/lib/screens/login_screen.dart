@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Text;
 
 import '../api.dart';
@@ -167,7 +168,8 @@ class _LoginScreenState extends State<LoginScreen> {
             : const Text('Sign in'),
       ),
       const SizedBox(height: 6),
-      Align(
+      // The web app always uses the server it was opened from, so no server settings there.
+      if (!kIsWeb) Align(
         alignment: Alignment.center,
         child: TextButton.icon(
           onPressed: () => setState(() => _showServer = !_showServer),
@@ -175,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
           label: const Text('Server settings'),
         ),
       ),
-      AnimatedSize(
+      if (!kIsWeb) AnimatedSize(
         duration: const Duration(milliseconds: 200),
         alignment: Alignment.topCenter,
         child: _showServer

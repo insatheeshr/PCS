@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, text
 
 from .config import settings
@@ -84,3 +87,13 @@ for module in (auth, users, services, customers, dashboard, imports, renewals):
 @app.get("/api/health", tags=["system"])
 def health():
     return {"status": "ok"}
+
+
+# The web version of the app (built with mobile/tools/build_web.sh) is served at /app/.
+WEB_DIR = Path(__file__).parent / "web"
+if (WEB_DIR / "index.html").exists():
+    app.mount("/app", StaticFiles(directory=WEB_DIR, html=True), name="web")
+
+    @app.get("/", include_in_schema=False)
+    def open_web_app():
+        return RedirectResponse("/app/")

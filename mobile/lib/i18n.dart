@@ -1,19 +1,18 @@
 // Tamil support. Text without a Tamil entry is simply shown in English.
 // To add or fix a Tamil word, edit the _ta list below (English on the left, Tamil on the right).
 import 'package:flutter/material.dart' as m;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'platform/storage.dart';
 
 class I18n extends m.ChangeNotifier {
   I18n._();
   static final I18n instance = I18n._();
-  static const _storage = FlutterSecureStorage();
 
   String code = 'en'; // 'en' or 'ta'
   bool get isTamil => code == 'ta';
 
   Future<void> load() async {
     try {
-      final saved = await _storage.read(key: 'lang');
+      final saved = await AppStorage.read('lang');
       if (saved == 'ta' || saved == 'en') code = saved!;
     } catch (_) {}
   }
@@ -22,7 +21,7 @@ class I18n extends m.ChangeNotifier {
     if (value == code) return;
     code = value;
     try {
-      await _storage.write(key: 'lang', value: value);
+      await AppStorage.write('lang', value);
     } catch (_) {}
     notifyListeners();
   }
@@ -427,6 +426,7 @@ const Map<String, String> _ta = {
   "Could not find the columns 'User Name' and 'Expiration time' in this file.": "இந்தக் கோப்பில் 'User Name' மற்றும் 'Expiration time' நெடுவரிசைகள் இல்லை.",
   "The renewal website must start with http:// or https://": "புதுப்பிப்பு இணையதளம் http:// அல்லது https:// என்று தொடங்க வேண்டும்",
   "The file could not be read. Upload the CSV or Excel file from the provider.": "கோப்பைப் படிக்க முடியவில்லை. வழங்குநரின் CSV அல்லது Excel கோப்பைப் பதிவேற்றவும்.",
+  "GPS capture works only in the phone app. Open this customer in the PCS app on your phone.": "GPS பதிவு தொலைபேசி செயலியில் மட்டுமே வேலை செய்யும். இந்த வாடிக்கையாளரை உங்கள் தொலைபேசியில் உள்ள PCS செயலியில் திறக்கவும்.",
 };
 
 final List<(RegExp, String)> _patterns = [

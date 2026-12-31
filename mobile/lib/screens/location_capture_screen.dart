@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' hide Text;
 import 'package:geolocator/geolocator.dart';
 
@@ -50,6 +51,9 @@ class _LocationCaptureScreenState extends State<LocationCaptureScreen> {
       _position = null;
     });
     try {
+      if (kIsWeb) {
+        throw 'GPS capture works only in the phone app. Open this customer in the PCS app on your phone.';
+      }
       if (!await Geolocator.isLocationServiceEnabled()) {
         throw 'Location is switched off. Turn on Location (GPS) in the phone settings and try again.';
       }

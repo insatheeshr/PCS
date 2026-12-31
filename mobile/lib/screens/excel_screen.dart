@@ -1,12 +1,9 @@
-import 'dart:io';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart' hide Text;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../platform/save_file.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
@@ -137,13 +134,10 @@ class _ExcelScreenState extends State<ExcelScreen> {
     setState(() => _busy = true);
     try {
       final data = await Api.instance.exportService(svc.id, includePasswords: _includePasswords);
-      final dir = await getTemporaryDirectory();
       final safe = svc.name.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
       final d = DateTime.now();
       final stamp = '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
-      final file = File('${dir.path}/PCS_${safe}_$stamp.xlsx');
-      await file.writeAsBytes(data, flush: true);
-      await Share.shareXFiles([XFile(file.path)], text: '${svc.name} customers');
+      await saveOrShareFile(data, 'PCS_${safe}_$stamp.xlsx', text: '${svc.name} customers');
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     } catch (_) {

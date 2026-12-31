@@ -1,5 +1,7 @@
 import 'package:dio/dio.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'platform/storage.dart';
 
 import 'models.dart';
 
@@ -17,8 +19,6 @@ class Api {
   Api._();
   static final Api instance = Api._();
 
-  static const _storage = FlutterSecureStorage();
-
   late Dio _dio;
   String serverUrl = '';
   String? token;
@@ -27,8 +27,9 @@ class Api {
   void Function()? onUnauthorized;
 
   Future<void> init() async {
-    serverUrl = await _storage.read(key: 'server_url') ?? '';
-    token = await _storage.read(key: 'token');
+    // The web app is served by the PCS server itself, so it always talks to that same address.
+    serverUrl = kIsWeb ? Uri.base.origin : (await AppStorage.read('server_url') ?? '');
+    token = await AppStorage.read('token');
     _build();
   }
 
@@ -55,13 +56,13 @@ class Api {
       url = 'http://$url';
     }
     serverUrl = url;
-    await _storage.write(key: 'server_url', value: url);
+    if (!kIsWeb) await AppStorage.write('server_url', url);
     _build();
   }
 
   Future<void> clearToken() async {
     token = null;
-    await _storage.delete(key: 'token');
+    await AppStorage.delete('token');
   }
 
   ApiException _toException(DioException e, {required bool auth}) {
@@ -112,7 +113,7 @@ class Api {
       auth: false,
     );
     token = t;
-    await _storage.write(key: 'token', value: t);
+    await AppStorage.write('token', t);
   }
 
   Future<User> me() =>
