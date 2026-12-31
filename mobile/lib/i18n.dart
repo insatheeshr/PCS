@@ -122,6 +122,8 @@ const Map<String, String> _ta = {
   "All": "அனைத்தும்",
   "Monthly": "மாதாந்திரம்",
   "Yearly": "ஆண்டுதோறும்",
+  "Quarterly": "காலாண்டு",
+  "Half-yearly": "அரையாண்டு",
   "Rent": "வாடகை",
   "Customer": "வாடிக்கையாளர்",
   "Not set": "அமைக்கப்படவில்லை",

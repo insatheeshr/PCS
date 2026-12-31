@@ -91,7 +91,7 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       'nickname': _nullIfEmpty(_nick.text),
       'isp_user_id': _uid.text.trim(),
       'plan': plan,
-      'plan_type': plan == null ? null : _planType,
+      'plan_type': _planType,
       'pon_id': _nullIfEmpty(_pon.text.replaceAll(' ', '')),
       'mobile': _nullIfEmpty(_mobile.text),
       'email': _nullIfEmpty(_email.text),
@@ -192,6 +192,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                       items: const [
                         DropdownMenuItem<String?>(value: null, child: Text('Not set')),
                         DropdownMenuItem<String?>(value: 'monthly', child: Text('Monthly')),
+                        DropdownMenuItem<String?>(value: 'quarterly', child: Text('Quarterly')),
+                        DropdownMenuItem<String?>(value: 'halfyearly', child: Text('Half-yearly')),
                         DropdownMenuItem<String?>(value: 'yearly', child: Text('Yearly')),
                       ],
                       onChanged: (v) => setState(() => _planType = v),

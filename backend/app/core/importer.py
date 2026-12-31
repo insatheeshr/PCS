@@ -18,6 +18,7 @@ HEADER_ALIASES = {
     "userid": "isp_user_id", "username": "isp_user_id",
     "password": "password",
     "plan": "plan",
+    "plantype": "plan_type",
     "ponid": "pon_id", "onuid": "pon_id",
     "mobnumb": "mobile", "mobilenumber": "mobile", "mobile": "mobile",
     "email": "email",
@@ -122,6 +123,7 @@ def _parse_row(row_number: int, raw: dict, swap: bool, today: Optional[date]) ->
 
     for key, parser, name in (
         ("plan", v.parse_plan, "plan"),
+        ("plan_type", v.parse_plan_type, "plan_type"),
         ("pon_id", v.parse_pon_id, "pon_id"),
         ("status", v.parse_status, "status"),
         ("mobile", v.normalize_mobile, "mobile"),

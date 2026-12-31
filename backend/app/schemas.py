@@ -135,7 +135,7 @@ class CustomerBase(BaseModel):
     nickname: Optional[str] = None
     isp_user_id: str = Field(min_length=1, max_length=120)
     plan: Optional[int] = Field(default=None, ge=0, le=v.PLAN_MAX)
-    plan_type: Optional[str] = Field(default=None, pattern="^(monthly|yearly)$")
+    plan_type: Optional[str] = Field(default=None, pattern="^(monthly|quarterly|halfyearly|yearly)$")
     pon_id: PonId = None
     mobile: Optional[str] = None
     email: OptEmail = None
@@ -164,7 +164,7 @@ class CustomerUpdate(BaseModel):
     nickname: Optional[str] = None
     isp_user_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
     plan: Optional[int] = Field(default=None, ge=0, le=v.PLAN_MAX)
-    plan_type: Optional[str] = Field(default=None, pattern="^(monthly|yearly)$")
+    plan_type: Optional[str] = Field(default=None, pattern="^(monthly|quarterly|halfyearly|yearly)$")
     pon_id: PonId = None
     mobile: Optional[str] = None
     email: OptEmail = None

@@ -19,11 +19,20 @@ const Map<String, String> fieldLabels = {
 
 String labelFor(String key) => fieldLabels[key] ?? key;
 
+const planTypeLabels = {
+  'monthly': 'Monthly',
+  'quarterly': 'Quarterly',
+  'halfyearly': 'Half-yearly',
+  'yearly': 'Yearly',
+};
+
+String planTypeText(String? type) => type == null || type.isEmpty ? '' : (planTypeLabels[type] ?? type);
+
 String planText(Customer c) {
-  if (c.plan == null) return '';
-  final type = c.planType;
-  if (type == null || type.isEmpty) return '${c.plan}';
-  return '${c.plan} (${type[0].toUpperCase()}${type.substring(1)})';
+  final type = planTypeText(c.planType);
+  if (c.plan == null) return type;
+  if (type.isEmpty) return '${c.plan}';
+  return '${c.plan} ($type)';
 }
 
 String fieldValue(Customer c, String key) {
@@ -39,7 +48,7 @@ String fieldValue(Customer c, String key) {
     case 'plan':
       return planText(c);
     case 'plan_type':
-      return c.planType ?? '';
+      return planTypeText(c.planType);
     case 'pon_id':
       return c.ponId ?? '';
     case 'email':

@@ -78,6 +78,26 @@ def parse_plan(raw: Any) -> tuple[Optional[int], Optional[Issue]]:
     return value, None
 
 
+PLAN_TYPES = {
+    "monthly": "monthly", "month": "monthly", "1month": "monthly",
+    "quarterly": "quarterly", "quaterly": "quarterly", "3months": "quarterly", "3month": "quarterly",
+    "halfyearly": "halfyearly", "halfyear": "halfyearly", "6months": "halfyearly", "6month": "halfyearly",
+    "yearly": "yearly", "annual": "yearly", "annually": "yearly", "12months": "yearly", "12month": "yearly",
+}
+
+
+def parse_plan_type(raw: Any) -> tuple[Optional[str], Optional[Issue]]:
+    """Optional: Monthly, Quarterly, HalfYearly (Half-yearly) or Yearly."""
+    text = clean_text(raw)
+    if text is None:
+        return None, None
+    key = re.sub(r"[\s_\-]", "", text).lower()
+    if key in PLAN_TYPES:
+        return PLAN_TYPES[key], None
+    return None, Issue("plan_type", "plan_type_invalid", "warning",
+                       f"Plan type '{text}' is not Monthly, Quarterly, HalfYearly or Yearly.")
+
+
 def parse_status(raw: Any) -> tuple[Optional[str], Optional[Issue]]:
     text = clean_text(raw)
     if text is None:

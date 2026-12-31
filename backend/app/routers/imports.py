@@ -86,7 +86,7 @@ async def commit_import(service_id: int = Query(...), swap_ambiguous_dates: bool
             service_id=service_id, install_date=d["install_date"], name=d["name"],
             nickname=d["nickname"], isp_user_id=d["isp_user_id"],
             password_enc=box.encrypt(d["password"]) if d["password"] else None,
-            plan=d["plan"], pon_id=d["pon_id"], mobile=d["mobile"], email=d["email"],
+            plan=d["plan"], plan_type=d.get("plan_type"), pon_id=d["pon_id"], mobile=d["mobile"], email=d["email"],
             address=d["address"], mac=d["mac"], device_owned_by=d["device_owned_by"],
             status=d["status"], installation_status=d["installation_status"],
             installed_by_id=None, latitude=d["latitude"], longitude=d["longitude"],
