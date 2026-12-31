@@ -50,6 +50,8 @@ class Service(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     card_fields: Mapped[list] = mapped_column(JSON, default=lambda: list(DEFAULT_CARD_FIELDS))
     extra_fields: Mapped[list] = mapped_column(JSON, default=list)  # names of admin-added fields
+    billing_type: Mapped[str] = mapped_column(String(10), default="postpaid")  # prepaid | postpaid
+    renewal_url: Mapped[Optional[str]] = mapped_column(String(300))  # provider portal for renewals
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     users: Mapped[list[User]] = relationship(secondary=user_services, back_populates="services")
 
@@ -81,11 +83,18 @@ class Customer(Base):
     location_accuracy_m: Mapped[Optional[float]] = mapped_column(Float)
     location_captured_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
     location_captured_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    activation_date: Mapped[Optional[date]] = mapped_column(Date)
+    expiry_date: Mapped[Optional[date]] = mapped_column(Date, index=True)
+    expiry_synced_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    renewal_note: Mapped[Optional[str]] = mapped_column(Text)
+    renewal_note_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    renewal_note_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
     extra: Mapped[dict] = mapped_column(JSON, default=dict)  # custom fields + import warnings
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
     updated_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"))
     service: Mapped[Service] = relationship()
+    renewal_note_by: Mapped[Optional[User]] = relationship(foreign_keys=[renewal_note_by_id])
 
 
 class AuditLog(Base):

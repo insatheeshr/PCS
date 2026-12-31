@@ -111,12 +111,16 @@ class ServiceOut(BaseModel):
     is_active: bool
     card_fields: list[str]
     extra_fields: list[str]
+    billing_type: str = "postpaid"
+    renewal_url: Optional[str] = None
 
 
 class ServiceCreate(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     color: str = Field(default="#185FA5", pattern="^#[0-9A-Fa-f]{6}$")
     extra_fields: list[str] = []
+    billing_type: str = Field(default="postpaid", pattern="^(prepaid|postpaid)$")
+    renewal_url: Optional[str] = Field(default=None, max_length=300)
 
 
 class ServiceUpdate(BaseModel):
@@ -124,6 +128,8 @@ class ServiceUpdate(BaseModel):
     color: Optional[str] = Field(default=None, pattern="^#[0-9A-Fa-f]{6}$")
     is_active: Optional[bool] = None
     extra_fields: Optional[list[str]] = None
+    billing_type: Optional[str] = Field(default=None, pattern="^(prepaid|postpaid)$")
+    renewal_url: Optional[str] = Field(default=None, max_length=300)  # "" clears it
 
 
 class CardFields(BaseModel):
@@ -142,6 +148,8 @@ class CustomerBase(BaseModel):
     address: Optional[str] = None
     mac: Optional[str] = None
     device_owned_by: Optional[str] = None
+    activation_date: Optional[date] = None
+    expiry_date: Optional[date] = None
 
 
 
@@ -174,6 +182,8 @@ class CustomerUpdate(BaseModel):
     status: Optional[str] = None
     password: Optional[str] = None
     install_date: Optional[date] = None  # admin only
+    activation_date: Optional[date] = None
+    expiry_date: Optional[date] = None
     custom_fields: Optional[dict[str, Optional[str]]] = None
 
 
@@ -209,8 +219,19 @@ class CustomerOut(BaseModel):
     longitude: Optional[float]
     location_missing: bool
     location_captured_at: Optional[datetime]
+    activation_date: Optional[date] = None
+    expiry_date: Optional[date] = None
+    days_left: Optional[int] = None
+    expiry_synced_at: Optional[datetime] = None
+    renewal_note: Optional[str] = None
+    renewal_note_at: Optional[datetime] = None
+    renewal_note_by: Optional[str] = None
     import_warnings: list[dict] = []
     custom_fields: dict = {}
+
+
+class RenewalNote(BaseModel):
+    note: str = Field(min_length=1, max_length=500)
 
 
 class CustomerList(BaseModel):

@@ -45,6 +45,15 @@ if 'android:scheme="tel"' not in m:
     else:
         m = m.replace("</manifest>", "    <queries>\n" + queries + "    </queries>\n</manifest>", 1)
 
+# Text messages (renewal reminders). Safe to run again.
+sms = ('        <intent>\n            <action android:name="android.intent.action.SENDTO"/>\n'
+       '            <data android:scheme="sms"/>\n        </intent>\n')
+if 'android:scheme="sms"' not in m:
+    if "</queries>" in m:
+        m = m.replace("</queries>", sms + "    </queries>", 1)
+    else:
+        m = m.replace("</manifest>", "    <queries>\n" + sms + "    </queries>\n</manifest>", 1)
+
 manifest.write_text(m)
 print("Updated", manifest)
 

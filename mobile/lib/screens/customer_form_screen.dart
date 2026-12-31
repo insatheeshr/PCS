@@ -5,6 +5,7 @@ import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/renewal_actions.dart' show formatDate;
 import '../i18n.dart';
 
 /// Add a customer (existing == null) or edit one.
@@ -30,6 +31,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
   late final TextEditingController _mac;
 
   int? _serviceId;
+  String? _activation; // YYYY-MM-DD
+  String? _expiry; // YYYY-MM-DD
   String? _status;
   String? _planType;
   String? _owner;
@@ -60,6 +63,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
     _planType = c?.planType;
     _owner = c?.deviceOwnedBy;
     _serviceId = c?.serviceId;
+    _activation = c?.activationDate;
+    _expiry = c?.expiryDate;
     if (_serviceId == null) {
       final active = Session.instance.services.where((s) => s.isActive).toList();
       if (active.length == 1) _serviceId = active.first.id;
@@ -100,6 +105,8 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
       'device_owned_by': _owner,
       'status': _status,
       if (_password.text.isNotEmpty) 'password': _password.text,
+      if (_isPrepaid) 'activation_date': _activation,
+      if (_isPrepaid) 'expiry_date': _expiry,
     };
     try {
       if (_editing) {
@@ -221,6 +228,15 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
                 ),
               ),
             ]),
+            if (_isPrepaid)
+              _section('Renewal', [
+                _dateTile('Activated on', _activation, (v) => setState(() => _activation = v)),
+                _dateTile('Expires on', _expiry, (v) => setState(() => _expiry = v)),
+                const Text(
+                  'Usually filled by Renewal sync from the provider list. Change it here only to correct it.',
+                  style: TextStyle(color: pcsMuted, fontSize: 12),
+                ),
+              ]),
             _section('Status', [
               DropdownButtonFormField<String>(
                 initialValue: _status,
@@ -261,6 +277,32 @@ class _CustomerFormScreenState extends State<CustomerFormScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  bool get _isPrepaid => Session.instance.serviceById[_serviceId]?.isPrepaid ?? false;
+
+  Widget _dateTile(String label, String? value, ValueChanged<String?> onChanged) {
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: const Icon(Icons.event_outlined, color: pcsBlue),
+      title: Text(label),
+      subtitle: Text(value == null ? tr('Not set') : formatDate(value)),
+      trailing: value == null
+          ? null
+          : IconButton(icon: const Icon(Icons.clear), tooltip: tr('Clear'), onPressed: () => onChanged(null)),
+      onTap: () async {
+        final now = DateTime.now();
+        final picked = await showDatePicker(
+          context: context,
+          initialDate: DateTime.tryParse(value ?? '') ?? now,
+          firstDate: DateTime(2015),
+          lastDate: DateTime(now.year + 3),
+        );
+        if (picked != null) {
+          onChanged('${picked.year}-${picked.month.toString().padLeft(2, '0')}-${picked.day.toString().padLeft(2, '0')}');
+        }
+      },
     );
   }
 

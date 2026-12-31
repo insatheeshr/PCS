@@ -19,6 +19,8 @@ class ServiceFormScreen extends StatefulWidget {
 class _ServiceFormScreenState extends State<ServiceFormScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _name;
+  late final TextEditingController _renewalUrl;
+  String _billing = 'postpaid';
   final _extraCtl = TextEditingController();
 
   late String _color;
@@ -51,6 +53,8 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     'device_owned_by',
     'install_date',
     'installation_status',
+    'expiry_date',
+    'activation_date',
   ];
   static const _defaultCard = ['name', 'nickname', 'mobile', 'plan'];
 
@@ -61,6 +65,8 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
     super.initState();
     final s = widget.existing;
     _name = TextEditingController(text: s?.name ?? '');
+    _renewalUrl = TextEditingController(text: s?.renewalUrl ?? '');
+    _billing = s?.billingType ?? 'postpaid';
     _color = (s?.colorHex ?? _swatches.first).toUpperCase();
     _active = s?.isActive ?? true;
     _extras.addAll(s?.extraFields ?? const []);
@@ -70,6 +76,7 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _renewalUrl.dispose();
     _extraCtl.dispose();
     super.dispose();
   }
@@ -108,12 +115,16 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
           'color': _color,
           'is_active': _active,
           'extra_fields': _extras,
+          'billing_type': _billing,
+          'renewal_url': _renewalUrl.text.trim(),
         });
       } else {
         final created = await Api.instance.createService({
           'name': name,
           'color': _color,
           'extra_fields': _extras,
+          'billing_type': _billing,
+          'renewal_url': _renewalUrl.text.trim(),
         });
         id = created.id;
       }
@@ -176,6 +187,42 @@ class _ServiceFormScreenState extends State<ServiceFormScreen> {
                   value: _active,
                   onChanged: (v) => setState(() => _active = v),
                 ),
+            ]),
+            _section('Billing', [
+              const Text(
+                'Prepaid customers each have their own expiry date and appear in the Renewals lists. '
+                'Postpaid customers pay a monthly bill.',
+                style: TextStyle(color: pcsMuted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 10),
+              SegmentedButton<String>(
+                segments: [
+                  ButtonSegment(value: 'prepaid', label: Text(tr('Prepaid')), icon: const Icon(Icons.event_repeat)),
+                  ButtonSegment(value: 'postpaid', label: Text(tr('Postpaid')), icon: const Icon(Icons.receipt_long)),
+                ],
+                selected: {_billing},
+                onSelectionChanged: (v) => setState(() => _billing = v.first),
+              ),
+              if (_billing == 'prepaid') ...[
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _renewalUrl,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: tr('Renewal website'),
+                    hintText: 'https://',
+                    prefixIcon: const Icon(Icons.link),
+                    helperText: tr('Opened by the Renew button'),
+                  ),
+                  validator: (v) {
+                    final t = (v ?? '').trim();
+                    if (t.isEmpty) return null;
+                    return t.startsWith('http://') || t.startsWith('https://')
+                        ? null
+                        : tr('Must start with http:// or https://');
+                  },
+                ),
+              ],
             ]),
             _section('Extra fields', [
               const Text(

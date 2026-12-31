@@ -13,7 +13,7 @@ from ..deps import (CAN_REVEAL_PASSWORD, accessible_service_ids, admin_only, aud
 from ..models import Customer, User
 from ..timeutil import to_ist_date, today_ist
 from ..schemas import (CustomerCreate, CustomerList, CustomerOut, CustomerUpdate, InstallComplete,
-                       LocationOverride, LocationReading)
+                       LocationOverride, LocationReading, RenewalNote)
 
 router = APIRouter(prefix="/api/customers", tags=["customers"])
 
@@ -33,6 +33,11 @@ def to_out(c: Customer, reveal_password: Optional[str] = None) -> CustomerOut:
         latitude=c.latitude, longitude=c.longitude,
         location_missing=bool(c.installation_status and c.latitude is None),
         location_captured_at=c.location_captured_at,
+        activation_date=c.activation_date, expiry_date=c.expiry_date,
+        days_left=(c.expiry_date - today_ist()).days if c.expiry_date else None,
+        expiry_synced_at=c.expiry_synced_at, renewal_note=c.renewal_note,
+        renewal_note_at=c.renewal_note_at,
+        renewal_note_by=c.renewal_note_by.full_name if c.renewal_note_by else None,
         import_warnings=extra.get("import_warnings", []),
         custom_fields=extra.get("custom", {}),
     )
@@ -77,6 +82,8 @@ def list_customers(
     status: Optional[str] = Query(default=None, pattern="^(Active|DeActive|missing)$"),
     installation: Optional[str] = Query(default=None, pattern="^(pending|done)$"),
     location: Optional[str] = Query(default=None, pattern="^(missing|captured)$"),
+    renewal: Optional[str] = Query(default=None, pattern="^(expired|today|soon|missing)$",
+                                   description="Prepaid renewal tile; sorted by expiry date"),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
@@ -106,9 +113,15 @@ def list_customers(
     elif location == "captured":
         conditions.append(Customer.latitude.is_not(None))
 
+    order = [func.lower(Customer.name), Customer.id]
+    if renewal:
+        from .renewals import renewal_conditions  # local import avoids a cycle
+        conditions += renewal_conditions(renewal)
+        order = [Customer.expiry_date.asc().nulls_last(), func.lower(Customer.name), Customer.id]
+
     total = db.scalar(select(func.count()).select_from(Customer).where(*conditions)) or 0
     rows = db.scalars(select(Customer).where(*conditions)
-                      .order_by(func.lower(Customer.name), Customer.id).limit(limit).offset(offset))
+                      .order_by(*order).limit(limit).offset(offset))
     return CustomerList(items=[to_out(c) for c in rows], total=total)
 
 
@@ -179,6 +192,20 @@ def update_customer(customer_id: int, body: CustomerUpdate, db: Session = Depend
     audit(db, user, "update_customer", "customer", customer.id,
           changed=sorted(list(data) + (["password"] if password else [])))
     db.commit()
+    return to_out(customer)
+
+
+@router.post("/{customer_id}/renewal-note", response_model=CustomerOut)
+def add_renewal_note(customer_id: int, body: RenewalNote, db: Session = Depends(get_db),
+                     user: User = Depends(writers)):
+    """Staff record the result of a renewal call, e.g. 'Will pay on 2 Jan'."""
+    customer = _get_customer(db, user, customer_id)
+    customer.renewal_note = body.note.strip()
+    customer.renewal_note_at = datetime.now(timezone.utc)
+    customer.renewal_note_by_id = user.id
+    audit(db, user, "renewal_note", "customer", customer.id, note=customer.renewal_note)
+    db.commit()
+    db.refresh(customer)
     return to_out(customer)
 
 

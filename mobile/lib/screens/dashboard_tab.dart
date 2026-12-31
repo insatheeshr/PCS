@@ -5,6 +5,7 @@ import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/renewals_card.dart';
 import 'customer_list_screen.dart';
 import '../i18n.dart';
 
@@ -25,6 +26,7 @@ class _DashboardTabState extends State<DashboardTab> {
   Map<String, dynamic>? _dash;
   String? _error;
   bool _loading = true;
+  int _refreshTick = 0; // a new value redraws the renewals card
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _DashboardTabState extends State<DashboardTab> {
     setState(() {
       _loading = true;
       _error = null;
+      _refreshTick++;
     });
     try {
       final d = await Api.instance.dashboard();
@@ -144,6 +147,7 @@ class _DashboardTabState extends State<DashboardTab> {
         const SizedBox(width: 10),
         Expanded(child: _StatTile('Deactive', _n(d['deactive']), Icons.pause_circle_outline, Colors.red.shade600)),
       ]),
+      RenewalsCard(key: ValueKey(_refreshTick)),
       const SizedBox(height: 14),
       if (session.canWrite) ...[
         _PendingBanner(count: pending, onTap: widget.onGoTasks),

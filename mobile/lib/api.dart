@@ -189,6 +189,7 @@ class Api {
     String? status,
     String? installation,
     String? location,
+    String? renewal, // 'expired' | 'today' | 'soon' | 'missing'
     int limit = 40,
     int offset = 0,
   }) =>
@@ -199,6 +200,7 @@ class Api {
           if (status != null) 'status': status,
           if (installation != null) 'installation': installation,
           if (location != null) 'location': location,
+          if (renewal != null) 'renewal': renewal,
           'limit': limit,
           'offset': offset,
         }),
@@ -209,6 +211,28 @@ class Api {
               .toList();
           return CustomerPage(items, (m['total'] as num).toInt());
         },
+      );
+
+  // ---- renewals (prepaid services) ----
+  Future<Map<String, dynamic>> renewalSummary({int? serviceId}) => _run(
+        () => _dio.get('/api/renewals/summary', queryParameters: {if (serviceId != null) 'service_id': serviceId}),
+        (d) => Map<String, dynamic>.from(d as Map),
+      );
+
+  Future<Map<String, dynamic>> renewalSync(int serviceId, List<int> bytes, String filename, {bool apply = false}) {
+    final form = FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: filename)});
+    return _run(
+      () => _dio.post('/api/renewals/sync',
+          queryParameters: {'service_id': serviceId, 'apply': apply},
+          data: form,
+          options: Options(sendTimeout: const Duration(minutes: 2), receiveTimeout: const Duration(minutes: 2))),
+      (d) => Map<String, dynamic>.from(d as Map),
+    );
+  }
+
+  Future<Customer> addRenewalNote(int id, String note) => _run(
+        () => _dio.post('/api/customers/$id/renewal-note', data: {'note': note}),
+        (d) => Customer.fromJson(Map<String, dynamic>.from(d as Map)),
       );
 
   Future<Customer> customer(int id, {bool revealPassword = false}) => _run(

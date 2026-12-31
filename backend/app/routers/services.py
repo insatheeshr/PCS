@@ -11,12 +11,22 @@ router = APIRouter(prefix="/api/services", tags=["services"])
 # The password is deliberately not allowed on cards.
 CARD_FIELD_OPTIONS = ["name", "nickname", "isp_user_id", "mobile", "plan", "plan_type", "pon_id", "email",
                       "address", "mac", "device_owned_by", "status", "install_date",
-                      "installation_status"]
+                      "installation_status", "expiry_date", "activation_date"]
 
 
 def _out(s: Service) -> ServiceOut:
     return ServiceOut(id=s.id, name=s.name, color=s.color, is_active=s.is_active,
-                      card_fields=list(s.card_fields or []), extra_fields=list(s.extra_fields or []))
+                      card_fields=list(s.card_fields or []), extra_fields=list(s.extra_fields or []),
+                      billing_type=s.billing_type or "postpaid", renewal_url=s.renewal_url)
+
+
+def _clean_url(url):
+    url = (url or "").strip()
+    if not url:
+        return None
+    if not url.lower().startswith(("http://", "https://")):
+        raise HTTPException(422, "The renewal website must start with http:// or https://")
+    return url
 
 
 @router.get("", response_model=list[ServiceOut])
@@ -35,7 +45,8 @@ def create_service(body: ServiceCreate, db: Session = Depends(get_db), admin: Us
     """Onboard a new provider. It gets the standard customer fields automatically."""
     if db.scalar(select(Service).where(func.lower(Service.name) == body.name.strip().lower())):
         raise HTTPException(409, "A service with this name already exists")
-    service = Service(name=body.name.strip(), color=body.color, extra_fields=body.extra_fields)
+    service = Service(name=body.name.strip(), color=body.color, extra_fields=body.extra_fields,
+                      billing_type=body.billing_type, renewal_url=_clean_url(body.renewal_url))
     db.add(service)
     db.flush()
     audit(db, admin, "create_service", "service", service.id)
@@ -51,6 +62,8 @@ def update_service(service_id: int, body: ServiceUpdate, db: Session = Depends(g
         raise HTTPException(404, "Service not found")
     data = {k: v for k, v in body.model_dump(exclude_unset=True).items()
             if v is not None or k == "extra_fields"}
+    if "renewal_url" in data:
+        data["renewal_url"] = _clean_url(data["renewal_url"])
     if "name" in data:
         data["name"] = data["name"].strip()
         clash = db.scalar(select(Service.id).where(

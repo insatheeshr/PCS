@@ -8,6 +8,7 @@ import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/renewal_actions.dart';
 import 'customer_form_screen.dart';
 import 'location_capture_screen.dart';
 import '../i18n.dart';
@@ -212,6 +213,56 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
     );
   }
 
+  Widget _renewalCard(Customer c, Session session) {
+    final color = daysLeftColor(c.daysLeft);
+    final synced = c.expirySyncedAt;
+    return _InfoCard('Renewal', [
+      InfoRow('Activated on', formatDate(c.activationDate)),
+      InfoRow('Expires on', formatDate(c.expiryDate),
+          trailing: c.expiryDate == null
+              ? null
+              : Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(color: color.withAlpha(26), borderRadius: BorderRadius.circular(20)),
+                  child: Text(daysLeftText(c.daysLeft),
+                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color)),
+                )),
+      if (synced != null) InfoRow('Last synced', formatDate(synced.substring(0, 10))),
+      if (c.renewalNote != null && c.renewalNote!.isNotEmpty)
+        InfoRow('Note', [
+          c.renewalNote!,
+          if (c.renewalNoteBy != null) c.renewalNoteBy!,
+          if (c.renewalNoteAt != null) formatDate(c.renewalNoteAt!.substring(0, 10)),
+        ].join('  ·  ')),
+      const SizedBox(height: 4),
+      Wrap(spacing: 8, runSpacing: 4, children: [
+        OutlinedButton.icon(
+          onPressed: () => openRenewalSite(context, c),
+          icon: const Icon(Icons.autorenew, size: 18),
+          label: const Text('Renew'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+        ),
+        OutlinedButton.icon(
+          onPressed: () => textCustomer(context, c),
+          icon: const Icon(Icons.sms_outlined, size: 18),
+          label: const Text('Message'),
+          style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+        ),
+        if (session.canWrite)
+          OutlinedButton.icon(
+            onPressed: () async {
+              final u = await addRenewalNote(context, c);
+              if (u != null && mounted) setState(() => _c = u);
+            },
+            icon: const Icon(Icons.sticky_note_2_outlined, size: 18),
+            label: const Text('Add note'),
+            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+          ),
+      ]),
+      const SizedBox(height: 6),
+    ]);
+  }
+
   List<Widget> _sections(Customer c, Session session) {
     return [
       if (!c.installationStatus && session.canWrite)
@@ -232,6 +283,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
           button: 'Capture location',
           onPressed: () => _captureLocation(c),
         ),
+      if (serviceOf(c)?.isPrepaid ?? false) _renewalCard(c, session),
       _InfoCard('Connection', [
         InfoRow('User ID', c.ispUserId),
         _passwordRow(c, session),

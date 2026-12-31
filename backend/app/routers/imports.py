@@ -86,7 +86,8 @@ async def commit_import(service_id: int = Query(...), swap_ambiguous_dates: bool
             service_id=service_id, install_date=d["install_date"], name=d["name"],
             nickname=d["nickname"], isp_user_id=d["isp_user_id"],
             password_enc=box.encrypt(d["password"]) if d["password"] else None,
-            plan=d["plan"], plan_type=d.get("plan_type"), pon_id=d["pon_id"], mobile=d["mobile"], email=d["email"],
+            plan=d["plan"], plan_type=d.get("plan_type"), activation_date=d.get("activation_date"),
+            expiry_date=d.get("expiry_date"), pon_id=d["pon_id"], mobile=d["mobile"], email=d["email"],
             address=d["address"], mac=d["mac"], device_owned_by=d["device_owned_by"],
             status=d["status"], installation_status=d["installation_status"],
             installed_by_id=None, latitude=d["latitude"], longitude=d["longitude"],
@@ -106,6 +107,7 @@ EXPORT_COLUMNS = [
     ("user_id", "isp_user_id"), ("password", "_password"), ("plan", "plan"), ("plan_type", "plan_type"), ("pon_id", "pon_id"),
     ("mob_numb", "mobile"), ("email", "email"), ("address", "address"), ("mac", "mac"),
     ("device_owned_by", "device_owned_by"), ("status", "status"),
+    ("activation_date", "activation_date"), ("expiry_date", "expiry_date"),
     ("installation_status", "_installed"), ("geo_location", "_geo"),
 ]
 

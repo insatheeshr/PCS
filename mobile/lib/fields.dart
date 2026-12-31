@@ -15,6 +15,8 @@ const Map<String, String> fieldLabels = {
   'status': 'Status',
   'install_date': 'Installed on',
   'installation_status': 'Installation',
+  'activation_date': 'Activated on',
+  'expiry_date': 'Expires on',
 };
 
 String labelFor(String key) => fieldLabels[key] ?? key;
@@ -65,6 +67,10 @@ String fieldValue(Customer c, String key) {
       return c.installDate ?? '';
     case 'installation_status':
       return c.installationStatus ? 'Installed' : 'Pending';
+    case 'activation_date':
+      return c.activationDate ?? '';
+    case 'expiry_date':
+      return c.expiryDate ?? '';
     default:
       return (c.custom[key] ?? '').toString();
   }

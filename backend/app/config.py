@@ -33,6 +33,8 @@ class Settings:
     admin_full_name = os.environ.get("PCS_ADMIN_FULL_NAME", "Admin")
     min_gps_accuracy_m = float(os.environ.get("PCS_MIN_GPS_ACCURACY_M", "50"))
     allow_manager_delete = _bool("PCS_ALLOW_MANAGER_DELETE", False)
+    renewal_days = int(os.environ.get("PCS_RENEWAL_DAYS", "5"))          # "expiring soon" window
+    renewal_grace_days = int(os.environ.get("PCS_RENEWAL_GRACE_DAYS", "15"))  # how long expired stay listed
 
 
 settings = Settings()

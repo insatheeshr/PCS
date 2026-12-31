@@ -9,9 +9,12 @@ from .config import settings
 from .core import security
 from .db import SessionLocal, engine
 from .models import Base, Service, User
-from .routers import auth, customers, dashboard, imports, services, users
+from .routers import auth, customers, dashboard, imports, renewals, services, users
 
-DEFAULT_SERVICES = [("BSNL", "#185FA5"), ("Airtel", "#D85A30"), ("TIC", "#1D9E75")]
+AIRTEL_RENEWAL_URL = "https://live.jazenetworks.com/signin"
+DEFAULT_SERVICES = [("BSNL", "#185FA5", "postpaid", None),
+                    ("Airtel", "#D85A30", "prepaid", AIRTEL_RENEWAL_URL),
+                    ("TIC", "#1D9E75", "prepaid", None)]
 
 
 def _check_settings() -> None:
@@ -29,6 +32,27 @@ def _migrate() -> None:
     with engine.begin() as conn:
         conn.execute(text("ALTER TABLE customers ADD COLUMN IF NOT EXISTS plan_type VARCHAR(10)"))
 
+        def has_column(table: str, column: str) -> bool:
+            return conn.execute(text(
+                "SELECT 1 FROM information_schema.columns WHERE table_name = :t AND column_name = :c"),
+                {"t": table, "c": column}).first() is not None
+
+        # Renewals (prepaid services). Existing Airtel / TIC become prepaid the first time only.
+        if not has_column("services", "billing_type"):
+            conn.execute(text("ALTER TABLE services ADD COLUMN billing_type VARCHAR(10)"))
+            conn.execute(text("UPDATE services SET billing_type = CASE WHEN lower(name) IN ('airtel', 'tic') "
+                              "THEN 'prepaid' ELSE 'postpaid' END"))
+        if not has_column("services", "renewal_url"):
+            conn.execute(text("ALTER TABLE services ADD COLUMN renewal_url VARCHAR(300)"))
+            conn.execute(text("UPDATE services SET renewal_url = :u WHERE lower(name) = 'airtel'"),
+                         {"u": AIRTEL_RENEWAL_URL})
+        for column, kind in (("activation_date", "DATE"), ("expiry_date", "DATE"),
+                             ("expiry_synced_at", "TIMESTAMPTZ"), ("renewal_note", "TEXT"),
+                             ("renewal_note_at", "TIMESTAMPTZ"),
+                             ("renewal_note_by_id", "INTEGER REFERENCES users(id)")):
+            conn.execute(text(f"ALTER TABLE customers ADD COLUMN IF NOT EXISTS {column} {kind}"))
+        conn.execute(text("CREATE INDEX IF NOT EXISTS ix_customers_expiry_date ON customers (expiry_date)"))
+
 
 def _seed() -> None:
     with SessionLocal() as db:
@@ -39,7 +63,7 @@ def _seed() -> None:
                         role="admin", password_hash=security.hash_password(settings.admin_password),
                         must_change_password=True))
         if db.scalar(select(Service.id).limit(1)) is None:
-            db.add_all(Service(name=n, color=c) for n, c in DEFAULT_SERVICES)
+            db.add_all(Service(name=n, color=c, billing_type=b, renewal_url=u) for n, c, b, u in DEFAULT_SERVICES)
         db.commit()
 
 
@@ -53,7 +77,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="PCS Customer Manager API", version="0.1.0", lifespan=lifespan)
-for module in (auth, users, services, customers, dashboard, imports):
+for module in (auth, users, services, customers, dashboard, imports, renewals):
     app.include_router(module.router)
 
 

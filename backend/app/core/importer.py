@@ -19,6 +19,8 @@ HEADER_ALIASES = {
     "password": "password",
     "plan": "plan",
     "plantype": "plan_type",
+    "activationdate": "activation_date", "activationtime": "activation_date",
+    "expirydate": "expiry_date", "expirationdate": "expiry_date", "expirationtime": "expiry_date",
     "ponid": "pon_id", "onuid": "pon_id",
     "mobnumb": "mobile", "mobilenumber": "mobile", "mobile": "mobile",
     "email": "email",
@@ -128,6 +130,8 @@ def _parse_row(row_number: int, raw: dict, swap: bool, today: Optional[date]) ->
         ("status", v.parse_status, "status"),
         ("mobile", v.normalize_mobile, "mobile"),
         ("email", v.parse_email, "email"),
+        ("activation_date", lambda r: v.parse_plain_date(r, "activation_date", "Activation date"), "activation_date"),
+        ("expiry_date", lambda r: v.parse_plain_date(r, "expiry_date", "Expiry date"), "expiry_date"),
     ):
         value, issue = parser(raw.get(key))
         data[name] = value

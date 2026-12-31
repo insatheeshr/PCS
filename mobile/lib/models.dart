@@ -47,6 +47,8 @@ class Service {
     required this.isActive,
     required this.cardFields,
     required this.extraFields,
+    this.billingType = 'postpaid',
+    this.renewalUrl,
   });
 
   final int id;
@@ -55,6 +57,10 @@ class Service {
   final bool isActive;
   final List<String> cardFields;
   final List<String> extraFields;
+  final String billingType; // 'prepaid' | 'postpaid'
+  final String? renewalUrl;
+
+  bool get isPrepaid => billingType == 'prepaid';
 
   Color get color => colorFromHex(colorHex);
 
@@ -65,6 +71,8 @@ class Service {
         isActive: (j['is_active'] ?? true) as bool,
         cardFields: ((j['card_fields'] ?? []) as List).map((e) => e.toString()).toList(),
         extraFields: ((j['extra_fields'] ?? []) as List).map((e) => e.toString()).toList(),
+        billingType: (j['billing_type'] ?? 'postpaid') as String,
+        renewalUrl: j['renewal_url'] as String?,
       );
 }
 
@@ -102,7 +110,22 @@ class Customer {
     this.longitude,
     this.warnings = const [],
     this.custom = const {},
+    this.activationDate,
+    this.expiryDate,
+    this.daysLeft,
+    this.expirySyncedAt,
+    this.renewalNote,
+    this.renewalNoteAt,
+    this.renewalNoteBy,
   });
+
+  final String? activationDate; // YYYY-MM-DD
+  final String? expiryDate; // YYYY-MM-DD
+  final int? daysLeft; // negative when expired
+  final String? expirySyncedAt;
+  final String? renewalNote;
+  final String? renewalNoteAt;
+  final String? renewalNoteBy;
 
   final int id;
   final int serviceId;
@@ -157,6 +180,13 @@ class Customer {
             .where((s) => s.isNotEmpty)
             .toList(),
         custom: Map<String, dynamic>.from((j['custom_fields'] ?? {}) as Map),
+        activationDate: j['activation_date'] as String?,
+        expiryDate: j['expiry_date'] as String?,
+        daysLeft: (j['days_left'] as num?)?.toInt(),
+        expirySyncedAt: j['expiry_synced_at'] as String?,
+        renewalNote: j['renewal_note'] as String?,
+        renewalNoteAt: j['renewal_note_at'] as String?,
+        renewalNoteBy: j['renewal_note_by'] as String?,
       );
 }
 

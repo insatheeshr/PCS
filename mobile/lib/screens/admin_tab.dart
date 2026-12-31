@@ -4,6 +4,7 @@ import '../api.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'excel_screen.dart';
+import 'renewal_sync_screen.dart';
 import 'services_admin_screen.dart';
 import 'staff_screen.dart';
 import '../i18n.dart';
@@ -37,6 +38,13 @@ class AdminTab extends StatelessWidget {
             title: 'Import and export Excel',
             subtitle: 'Load customers from an Excel sheet, or download them',
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ExcelScreen())),
+          ),
+          _AdminTile(
+            icon: Icons.event_repeat,
+            title: 'Renewal sync',
+            subtitle: 'Update expiry dates from the provider customer list (Airtel CSV)',
+            onTap: () =>
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RenewalSyncScreen())),
           ),
           const SizedBox(height: 18),
           Center(

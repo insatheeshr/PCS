@@ -98,6 +98,23 @@ def parse_plan_type(raw: Any) -> tuple[Optional[str], Optional[Issue]]:
                        f"Plan type '{text}' is not Monthly, Quarterly, HalfYearly or Yearly.")
 
 
+def parse_plain_date(raw: Any, field: str, label: str) -> tuple[Optional[date], Optional[Issue]]:
+    """Optional date: a real Excel date, 2027-01-01, or day first (01/01/2027, as provider portals write it)."""
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None, None
+    if isinstance(raw, datetime):
+        return raw.date(), None
+    if isinstance(raw, date):
+        return raw, None
+    token = str(raw).strip().split()[0]
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y"):
+        try:
+            return datetime.strptime(token, fmt).date(), None
+        except ValueError:
+            continue
+    return None, Issue(field, f"{field}_invalid", "warning", f"{label} '{raw}' could not be read.")
+
+
 def parse_status(raw: Any) -> tuple[Optional[str], Optional[Issue]]:
     text = clean_text(raw)
     if text is None:
